@@ -1,0 +1,2536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2027: PIXEL DESTINY — a 60-second fortune generator</title>
+<meta name="description" content="Seven choices, four stats, ten possible fates. Roll your 2027 destiny in 60 seconds and save the trading card.">
+<meta name="theme-color" content="#07070f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="2027: PIXEL DESTINY">
+<meta property="og:description" content="Seven choices. Four stats. Ten fates. What does 2027 have in store for you?">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230b0b1e'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23ffcf4d'/%3E%3Crect x='6' y='6' width='4' height='4' fill='%23131300'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/pressstart2p.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="assets/galmuri11.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* ============================================================
+   2027: PIXEL DESTINY — retro pixel fortune generator
+   Single-file build. Assets: local pixel fonts in ./assets
+   ============================================================ */
+@font-face{
+  font-family:'Press Start 2P';
+  src:url('assets/pressstart2p.ttf') format('truetype');
+  font-weight:400; font-style:normal; font-display:swap;
+}
+@font-face{
+  font-family:'VT323';
+  src:url('assets/vt323.ttf') format('truetype');
+  font-weight:400; font-style:normal; font-display:swap;
+}
+@font-face{
+  font-family:'Galmuri11';
+  src:url('assets/galmuri11.woff2') format('woff2');
+  font-weight:400; font-style:normal; font-display:swap;
+}
+@font-face{
+  font-family:'Galmuri11';
+  src:url('assets/galmuri11-bold.woff2') format('woff2');
+  font-weight:700; font-style:normal; font-display:swap;
+}
+
+:root{
+  --bg:#07070f;
+  --panel:#101026;
+  --panel-2:#161636;
+  --line:#2c2c55;
+  --line-hi:#4a4a86;
+  --ink:#f3f1ff;
+  --dim:#8f8fb8;
+  --dim-2:#5f5f8a;
+  --gold:#ffcf4d;
+  --green:#6fe07a;
+  --pink:#ff5f8e;
+  --violet:#a86bff;
+  --cyan:#4fd8ff;
+  --red:#ff5a5a;
+  --f-pixel:'Press Start 2P', monospace;
+  --f-term:'VT323', monospace;
+  --f-kr:'Galmuri11', 'Press Start 2P', sans-serif;
+  --f-head:var(--f-pixel);
+  --f-body:var(--f-term);
+  --pix:3px;
+}
+html[lang="kr"]{
+  --f-head:var(--f-kr);
+  --f-body:var(--f-kr);
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--f-body);
+  font-size:21px;
+  line-height:1.25;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  text-rendering:optimizeLegibility;
+}
+html[lang="kr"] body{font-size:15px;line-height:1.45}
+button{font-family:inherit;color:inherit;cursor:pointer}
+canvas{display:block}
+
+/* ---------- backdrop ---------- */
+#bgfx{
+  position:fixed; inset:0; width:100%; height:100%;
+  image-rendering:pixelated; image-rendering:crisp-edges;
+  opacity:.72; z-index:0; pointer-events:none;
+}
+.crt{
+  position:fixed; inset:0; z-index:60; pointer-events:none;
+  background:repeating-linear-gradient(to bottom, rgba(0,0,0,.22) 0 1px, rgba(0,0,0,0) 1px 3px);
+  opacity:.5; mix-blend-mode:multiply;
+}
+.crt::after{
+  content:''; position:absolute; inset:0;
+  background:radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 45%, rgba(0,0,0,.55) 100%);
+}
+
+/* ---------- shell ---------- */
+#app{
+  position:relative; z-index:2;
+  width:min(100vw, 560px);
+  height:100dvh;
+  margin:0 auto;
+  display:flex; flex-direction:column;
+  padding:0 max(12px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-right));
+}
+@media (min-width:700px) and (min-height:620px){
+  #app{
+    width:min(94vw, 780px);
+    height:min(calc(100dvh - 48px), 920px);
+    margin-top:calc((100dvh - min(calc(100dvh - 48px), 920px)) / 2);
+    padding:0 26px 22px;
+    background:linear-gradient(180deg, rgba(18,18,44,.92), rgba(9,9,22,.96));
+    border:3px solid var(--line);
+    box-shadow:0 0 0 3px #05050c, 0 0 0 6px #1a1a36, 0 24px 70px rgba(0,0,0,.7), 0 0 90px rgba(168,107,255,.18);
+  }
+}
+
+/* ---------- top bar ---------- */
+.topbar{
+  flex:0 0 auto;
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  height:46px; padding-top:4px;
+  border-bottom:2px solid rgba(44,44,85,.55);
+}
+.brand{
+  font-family:var(--f-pixel); font-size:9px; letter-spacing:.5px;
+  color:var(--dim); display:flex; align-items:center; gap:6px; white-space:nowrap;
+  min-width:0; overflow:hidden;
+}
+@media (max-width:430px){
+  .brand-name,.brand-dot{display:none}
+  .top-controls{gap:4px}
+  .lang-switch button{padding:6px 6px 5px}
+  .sfx-btn{padding:6px 7px 5px; gap:4px}
+}
+html[lang="kr"] .brand{font-family:var(--f-kr); font-size:12px; font-weight:700}
+.brand-year{color:var(--gold)}
+.brand-dot{color:var(--dim-2)}
+.top-controls{display:flex; align-items:center; gap:6px}
+.lang-switch{display:flex; border:2px solid var(--line); background:#0b0b1c}
+.lang-switch button{
+  font-family:var(--f-pixel); font-size:8px; padding:6px 7px 5px;
+  background:transparent; border:0; color:var(--dim);
+}
+.lang-switch button.on{background:var(--gold); color:#131300}
+.sfx-btn{
+  font-family:var(--f-pixel); font-size:8px; padding:6px 8px 5px;
+  background:#0b0b1c; border:2px solid var(--line); color:var(--dim);
+  display:flex; align-items:center; gap:5px;
+}
+.sfx-btn .sfx-icon{color:var(--green); font-size:9px}
+.sfx-btn.muted{color:var(--dim-2)}
+.sfx-btn.muted .sfx-icon{color:var(--red)}
+html[lang="kr"] .lang-switch button,html[lang="kr"] .sfx-btn{font-family:var(--f-kr); font-size:11px; font-weight:700}
+
+/* ---------- screens ---------- */
+#main{position:relative; flex:1 1 auto; min-height:0}
+.screen{position:absolute; inset:0; display:none; flex-direction:column; min-height:0}
+.screen.active{display:flex}
+
+/* ---------- shared bits ---------- */
+.btn{
+  --bc:var(--line-hi);
+  position:relative;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  width:100%;
+  padding:14px 12px 13px;
+  background:linear-gradient(180deg,#1b1b3d,#131329);
+  border:3px solid var(--bc);
+  box-shadow:0 4px 0 #050510, inset 0 2px 0 rgba(255,255,255,.07);
+  color:var(--ink);
+  font-family:var(--f-pixel); font-size:10px; line-height:1.5; letter-spacing:.4px;
+  text-align:center;
+  transition:transform .06s linear, box-shadow .06s linear, background .12s;
+  user-select:none;
+}
+html[lang="kr"] .btn{font-family:var(--f-kr); font-size:13px; font-weight:700; letter-spacing:0}
+.btn:hover{background:linear-gradient(180deg,#232352,#181833)}
+.btn:active{transform:translateY(3px); box-shadow:0 1px 0 #050510, inset 0 2px 0 rgba(255,255,255,.07)}
+.btn.primary{
+  --bc:#ffe9a8;
+  background:linear-gradient(180deg,#ffd35e,#e9a92a);
+  color:#1a1200; text-shadow:0 1px 0 rgba(255,255,255,.35);
+  box-shadow:0 4px 0 #7a4d00, inset 0 2px 0 rgba(255,255,255,.5);
+}
+.btn.primary:hover{background:linear-gradient(180deg,#ffe27c,#f5b83a)}
+.btn.gold{
+  --bc:#ffcf4d; color:#ffe9a8;
+  background:linear-gradient(180deg,#241a0c,#171008);
+  text-shadow:0 0 12px rgba(255,207,77,.5);
+}
+.btn.gold:hover{background:linear-gradient(180deg,#33240f,#1d1409)}
+.btn.ghost{--bc:#33335e; color:var(--dim); background:transparent; box-shadow:none}
+.btn.ghost:hover{color:var(--ink); background:#111126}
+.btn.small{width:auto; padding:10px 14px 9px; font-size:9px; align-self:flex-end}
+html[lang="kr"] .btn.small{font-size:12px}
+.btn:disabled{opacity:.5; pointer-events:none}
+
+/* ---------- start screen ---------- */
+#screen-start{align-items:center; justify-content:center; text-align:center; padding:10px 4px 4px}
+.start-inner{display:flex; flex-direction:column; align-items:center; gap:14px; width:100%}
+.eyebrow{
+  font-family:var(--f-pixel); font-size:8px; color:var(--dim-2); letter-spacing:2px;
+  display:flex; align-items:center; gap:8px;
+}
+.eyebrow::before,.eyebrow::after{content:''; width:22px; height:2px; background:var(--line)}
+html[lang="kr"] .eyebrow{font-family:var(--f-kr); font-size:11px; font-weight:700; letter-spacing:1px}
+.game-title{margin:0; display:flex; flex-direction:column; gap:2px; line-height:.98}
+.game-title .l1,.game-title .l2{
+  font-family:var(--f-pixel);
+  font-size:clamp(24px, 7.4vw, 42px);
+  letter-spacing:1px;
+  color:var(--ink);
+  text-shadow:0 3px 0 #2a1650, 0 6px 0 #120a26, 0 0 30px rgba(168,107,255,.5);
+}
+  .game-title .l2{color:var(--gold); text-shadow:0 3px 0 #6b3d00, 0 6px 0 #2d1a00, 0 0 30px rgba(255,207,77,.45)}
+html[lang="kr"] .game-title .l1,html[lang="kr"] .game-title .l2{font-family:var(--f-kr); font-weight:700; font-size:clamp(28px,8vw,44px); letter-spacing:2px}
+.year-badge{
+  font-family:var(--f-pixel); font-size:clamp(30px,9vw,46px); color:var(--violet);
+  letter-spacing:4px; text-shadow:0 0 24px rgba(168,107,255,.55), 0 3px 0 #2a1650;
+  margin-top:-2px;
+}
+.tagline{color:var(--dim); font-size:1.08em; max-width:32ch; margin:0; line-height:1.2}
+html[lang="kr"] .tagline{font-size:1em; max-width:26ch}
+.hero-stage{
+  position:relative; width:120px; height:150px; display:flex; align-items:flex-end; justify-content:center;
+  margin:4px 0 0;
+}
+.hero-stage::after{
+  content:''; position:absolute; bottom:6px; left:50%; transform:translateX(-50%);
+  width:78px; height:10px; background:radial-gradient(ellipse, rgba(168,107,255,.55), rgba(168,107,255,0) 70%);
+}
+#heroCanvas{width:96px; height:120px; image-rendering:pixelated; position:relative; z-index:1; animation:heroBob 2.4s steps(2,end) infinite}
+@keyframes heroBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.start-inner .btn{max-width:340px}
+.hint{font-family:var(--f-pixel); font-size:8px; color:var(--dim-2); letter-spacing:1px}
+html[lang="kr"] .hint{font-family:var(--f-kr); font-size:11px; font-weight:700}
+.sparkle{position:absolute; width:4px; height:4px; background:var(--gold); opacity:.8; animation:tw 1.8s steps(2,end) infinite}
+@keyframes tw{0%,100%{opacity:.15}50%{opacity:1}}
+
+/* ---------- play screen ---------- */
+#screen-play{padding:0 0 2px}
+.hud{flex:0 0 auto; padding:10px 0 0}
+.hud-top{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.round-tag{
+  font-family:var(--f-pixel); font-size:9px; color:var(--dim); letter-spacing:1px; white-space:nowrap;
+}
+.round-tag b{color:var(--gold); font-weight:400}
+html[lang="kr"] .round-tag{font-family:var(--f-kr); font-size:12px; font-weight:700}
+.progress{display:flex; gap:5px}
+.progress i{
+  width:10px; height:10px; display:block; background:#1c1c3e;
+  border:2px solid #2e2e58; transform:rotate(45deg);
+}
+.progress i.done{background:var(--violet); border-color:#c9a0ff; box-shadow:0 0 8px rgba(168,107,255,.7)}
+.progress i.now{background:var(--gold); border-color:#fff3c4; box-shadow:0 0 10px rgba(255,207,77,.85); animation:pulse 1s steps(2,end) infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.round-title{
+  display:flex; align-items:center; gap:8px;
+  margin-top:6px;
+  font-family:var(--f-pixel); font-size:clamp(10px,2.6vw,13px); color:var(--ink); letter-spacing:.5px; line-height:1.4;
+}
+html[lang="kr"] .round-title{font-family:var(--f-kr); font-weight:700; font-size:clamp(13px,3.4vw,16px)}
+.round-tag2{
+  font-family:var(--f-pixel); font-size:8px; color:#131300; background:var(--gold);
+  padding:3px 4px 2px; flex:0 0 auto;
+}
+html[lang="kr"] .round-tag2{font-family:var(--f-kr); font-size:10px; font-weight:700}
+.stats{
+  display:grid; grid-template-columns:1fr 1fr; gap:6px 12px;
+  margin-top:9px; padding:9px 10px 10px;
+  background:#0a0a1c; border:2px solid var(--line);
+  box-shadow:inset 0 0 0 1px #05050f;
+}
+@media (min-width:620px){ .stats{grid-template-columns:repeat(4,1fr); gap:8px} }
+.stat{min-width:0}
+.stat-head{display:flex; align-items:baseline; justify-content:space-between; gap:4px; margin-bottom:3px}
+.stat-name{font-family:var(--f-pixel); font-size:7px; color:var(--dim); letter-spacing:.5px}
+html[lang="kr"] .stat-name{font-family:var(--f-kr); font-size:11px; font-weight:700}
+.stat-val{font-family:var(--f-pixel); font-size:8px; color:var(--c)}
+html[lang="kr"] .stat-val{font-family:var(--f-kr); font-size:11px}
+.stat-bar{
+  position:relative; height:9px; background:#171733; border:1px solid #26264c; overflow:hidden;
+}
+.stat-bar i{
+  position:absolute; inset:0 auto 0 0; width:0%;
+  background-image:linear-gradient(90deg,var(--c) 0 6px, transparent 6px 8px);
+  transition:width .5s cubic-bezier(.2,.9,.2,1);
+}
+.stat[data-k="wealth"]{--c:var(--gold)}
+.stat[data-k="luck"]{--c:var(--green)}
+.stat[data-k="love"]{--c:var(--pink)}
+.stat[data-k="chaos"]{--c:var(--violet)}
+.delta{
+  position:absolute; right:0; top:-16px; font-family:var(--f-pixel); font-size:9px;
+  color:var(--c); animation:floatUp .9s ease-out forwards; pointer-events:none; white-space:nowrap;
+}
+html[lang="kr"] .delta{font-family:var(--f-kr); font-size:11px; font-weight:700}
+@keyframes floatUp{0%{opacity:0;transform:translateY(6px)}20%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+
+.stage{flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:8px; padding-top:9px}
+.scene-wrap{
+  position:relative; flex:1 1 auto; min-height:120px;
+  border:3px solid var(--line); background:#0a0a1c;
+  box-shadow:inset 0 0 0 2px #05050f, 0 0 24px rgba(0,0,0,.6);
+  overflow:hidden;
+}
+#sceneCanvas{display:block; width:100%; height:100%; image-rendering:pixelated}
+.event-box{
+  flex:0 0 auto;
+  border-left:3px solid var(--violet);
+  background:#101026;
+  padding:8px 11px 9px;
+}
+.event-text{margin:0; color:#dedcf6; font-size:1.02em; line-height:1.22}
+html[lang="kr"] .event-text{font-size:.98em; line-height:1.5}
+
+.choices{flex:0 0 auto; display:flex; flex-direction:column; gap:7px; padding-top:9px}
+.choice{
+  display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+  padding:11px 11px 10px;
+  background:linear-gradient(180deg,#191938,#111124);
+  border:2px solid #35355f;
+  box-shadow:0 3px 0 #050510;
+  transition:border-color .1s, background .1s, transform .06s;
+}
+.choice:hover,.choice:focus-visible{border-color:var(--gold); background:linear-gradient(180deg,#22224a,#161630); outline:none}
+.choice:active{transform:translateY(2px); box-shadow:0 1px 0 #050510}
+.choice .key{
+  flex:0 0 auto; width:24px; height:24px; display:flex; align-items:center; justify-content:center;
+  font-family:var(--f-pixel); font-size:9px; color:#0d0d1c; background:var(--dim);
+  border:2px solid #0a0a18;
+}
+.choice:hover .key{background:var(--gold)}
+.choice .lbl{font-size:1.05em; line-height:1.15}
+html[lang="kr"] .choice .lbl{font-size:1em; line-height:1.4}
+.choices.locked{pointer-events:none; opacity:.35; filter:grayscale(.4)}
+
+/* dialogue overlay */
+.dialogue{
+  position:absolute; left:0; right:0; bottom:0; z-index:5;
+  display:none;
+  background:linear-gradient(180deg, rgba(12,12,30,.97), rgba(9,9,22,.99));
+  border:3px solid var(--gold);
+  box-shadow:0 -6px 0 rgba(0,0,0,.5), 0 0 30px rgba(255,207,77,.22);
+  padding:12px 12px 11px;
+}
+.dialogue.show{display:block; animation:dlgIn .16s steps(2,end)}
+@keyframes dlgIn{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.dlg-label{
+  font-family:var(--f-pixel); font-size:8px; color:var(--gold); letter-spacing:2px; margin-bottom:7px;
+  display:flex; align-items:center; gap:6px;
+}
+.dlg-label::after{content:''; flex:1; height:2px; background:linear-gradient(90deg, rgba(255,207,77,.5), transparent)}
+html[lang="kr"] .dlg-label{font-family:var(--f-kr); font-size:11px; font-weight:700}
+.dialogue p{margin:0 0 10px; font-size:1.1em; line-height:1.2; color:var(--ink)}
+html[lang="kr"] .dialogue p{font-size:1.02em; line-height:1.45}
+.dlg-row{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.dlg-stat{font-family:var(--f-pixel); font-size:8px; color:var(--dim); display:flex; gap:8px; flex-wrap:wrap}
+.dlg-stat span{color:var(--c)}
+html[lang="kr"] .dlg-stat{font-family:var(--f-kr); font-size:11px; font-weight:700}
+
+/* ---------- ending screen ---------- */
+#screen-end{padding:0}
+.end-scroll{flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; padding:8px 2px 6px; scrollbar-width:thin}
+.end-head{
+  display:flex; align-items:center; justify-content:space-between; gap:10px; padding:2px 2px 8px;
+}
+.end-head span:first-child{font-family:var(--f-pixel); font-size:9px; color:var(--dim); letter-spacing:1px}
+html[lang="kr"] .end-head span:first-child{font-family:var(--f-kr); font-size:12px; font-weight:700}
+.rank-chip{
+  font-family:var(--f-pixel); font-size:9px; padding:5px 7px 4px;
+  border:2px solid var(--gold); color:var(--gold); letter-spacing:1px;
+  background:rgba(255,207,77,.08);
+}
+html[lang="kr"] .rank-chip{font-family:var(--f-kr); font-size:11px; font-weight:700}
+.card-wrap{display:flex; justify-content:center; padding:2px 0 6px}
+#cardPreview{
+  width:auto; height:auto; max-width:100%; max-height:50dvh;
+  border:3px solid #2c2c55; box-shadow:0 0 0 3px #05050c, 0 14px 40px rgba(0,0,0,.6);
+  background:#080814;
+}
+@media (min-width:700px){ #cardPreview{max-height:58dvh} }
+.end-actions{display:flex; flex-direction:column; gap:6px; padding:6px 2px 2px}
+.row{display:flex; gap:7px}
+.row .btn{flex:1 1 0}
+.proto-note{
+  text-align:center; font-family:var(--f-pixel); font-size:7px; color:var(--dim-2); letter-spacing:1px; padding:6px 0 10px;
+}
+html[lang="kr"] .proto-note{font-family:var(--f-kr); font-size:10px}
+
+/* ---------- modal ---------- */
+.modal-backdrop{
+  position:fixed; inset:0; z-index:80; background:rgba(4,4,12,.86);
+  display:flex; align-items:center; justify-content:center; padding:16px;
+  backdrop-filter:blur(2px);
+}
+.modal-backdrop[hidden]{display:none}
+.modal{
+  width:min(100%, 430px); max-height:86dvh; overflow-y:auto;
+  background:linear-gradient(180deg,#15152f,#0b0b1c);
+  border:3px solid var(--gold);
+  box-shadow:0 0 0 3px #05050c, 0 0 60px rgba(255,207,77,.2);
+  padding:18px 16px 16px;
+  position:relative;
+}
+.modal h2{margin:0 0 4px; font-family:var(--f-pixel); font-size:15px; color:var(--gold); line-height:1.5}
+html[lang="kr"] .modal h2{font-family:var(--f-kr); font-weight:700; font-size:19px}
+.modal .sub{color:var(--dim); font-size:1em; margin:0 0 14px; line-height:1.3}
+.modal-close{
+  position:absolute; top:8px; right:8px; width:30px; height:30px;
+  background:#0c0c1e; border:2px solid var(--line); color:var(--dim);
+  font-family:var(--f-pixel); font-size:9px; line-height:1; display:flex; align-items:center; justify-content:center;
+}
+.modal ul{list-style:none; margin:0 0 16px; padding:0; display:flex; flex-direction:column; gap:9px}
+.modal li{display:flex; gap:9px; align-items:flex-start; font-size:1em; line-height:1.3; color:#ddd9f5}
+.modal li .no{font-family:var(--f-pixel); font-size:8px; color:var(--gold); padding-top:3px}
+html[lang="kr"] .modal li .no{font-family:var(--f-kr); font-size:11px}
+.modal .price{
+  display:flex; align-items:baseline; gap:9px; justify-content:space-between;
+  border-top:2px dashed var(--line); border-bottom:2px dashed var(--line);
+  padding:10px 0; margin-bottom:13px;
+}
+.modal .price b{font-family:var(--f-pixel); font-size:18px; color:var(--ink)}
+html[lang="kr"] .modal .price b{font-family:var(--f-kr); font-size:22px}
+.modal .price span{color:var(--dim); font-size:.9em}
+.modal .note{color:var(--dim-2); font-size:.82em; text-align:center; margin:9px 0 0; line-height:1.35}
+
+/* toast */
+.toast{
+  position:fixed; left:50%; bottom:26px; transform:translate(-50%, 14px);
+  z-index:90; padding:11px 15px 10px;
+  background:#101026; border:2px solid var(--gold); color:var(--ink);
+  font-family:var(--f-pixel); font-size:8px; letter-spacing:.5px;
+  opacity:0; pointer-events:none; transition:opacity .18s, transform .18s;
+  max-width:88vw; text-align:center; line-height:1.5;
+}
+html[lang="kr"] .toast{font-family:var(--f-kr); font-size:12px; font-weight:700}
+.toast.show{opacity:1; transform:translate(-50%, 0)}
+
+/* ----------------------------- boss screen ------------------------------ */
+#screen-boss{align-items:center;justify-content:center;text-align:center;padding:16px}
+.boss-stage{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:11px}
+.boss-kicker{font-family:var(--f-pixel);font-size:7px;letter-spacing:1.6px;color:var(--pink)}
+html[lang="kr"] .boss-kicker{font-family:var(--f-kr);font-size:11px;font-weight:700}
+.boss-orb{
+  width:118px;height:118px;display:flex;align-items:center;justify-content:center;
+  border:2px solid #4a1f3f;background:radial-gradient(circle,rgba(255,95,142,.20),rgba(255,95,142,0) 70%);
+  box-shadow:0 0 44px rgba(255,95,142,.22), inset 0 0 24px rgba(255,95,142,.12);
+}
+.boss-orb canvas{width:64px;height:64px;image-rendering:pixelated;filter:drop-shadow(0 0 10px rgba(255,95,142,.55))}
+.boss-title{font-family:var(--f-pixel);font-size:13px;color:var(--ink);letter-spacing:.5px;line-height:1.6}
+html[lang="kr"] .boss-title{font-family:var(--f-kr);font-size:20px;font-weight:700}
+.boss-line{font-size:1.02em;color:#cfcbe8;line-height:1.45;max-width:350px}
+.boss-options{display:flex;flex-direction:column;gap:8px;width:100%;text-align:left}
+.boss-option{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 11px 10px;
+  background:linear-gradient(180deg,#1e1430,#120b20);border:2px solid #4a2a52;box-shadow:0 3px 0 #050510;
+}
+.boss-option:hover,.boss-option:focus-visible{border-color:var(--pink);outline:none;background:linear-gradient(180deg,#2a1738,#180e28)}
+.boss-option .key{
+  flex:0 0 auto;width:24px;height:24px;display:flex;align-items:center;justify-content:center;
+  border:2px solid var(--pink);color:var(--pink);font-family:var(--f-pixel);font-size:8px;
+}
+.boss-option .lbl{font-size:1em;line-height:1.3;color:var(--ink)}
+.boss-note{font-size:.76em;color:var(--dim-2);line-height:1.4;max-width:330px}
+.pack-code{margin-top:12px;border-top:2px dashed var(--line);padding-top:11px}
+.pc-label{font-family:var(--f-pixel);font-size:7px;color:var(--dim);letter-spacing:1px;margin-bottom:8px;text-align:center}
+html[lang="kr"] .pc-label{font-family:var(--f-kr);font-size:11px}
+.pc-row{display:flex;gap:6px}
+.pc-row input{
+  flex:1;min-width:0;background:#0c0c1e;border:2px solid var(--line);color:var(--ink);
+  font-family:var(--f-pixel);font-size:9px;padding:9px 10px;letter-spacing:2px;text-transform:uppercase;
+}
+.pc-row input:focus{outline:none;border-color:var(--gold)}
+.pc-row .btn{flex:0 0 auto}
+#backroomBtn[hidden]{display:none!important}
+
+@media (max-height:720px){
+  .hero-stage{height:104px; margin-top:0}
+  #heroCanvas{width:70px;height:88px}
+  .start-inner{gap:9px}
+  .tagline{font-size:1em}
+  .hud{padding:6px 0 0}
+  .stats{margin-top:6px;padding:6px 9px 7px;gap:4px 10px}
+  .stat-bar{height:7px}
+  .stat-head{margin-bottom:2px}
+  .round-title{margin-top:4px}
+  .stage{gap:6px;padding-top:6px}
+  .scene-wrap{min-height:86px}
+  .event-box{padding:6px 10px 7px}
+  .event-text{font-size:.94em}
+  .choices{gap:5px;padding-top:6px}
+  .choice{padding:8px 10px 7px}
+  .choice .lbl{font-size:1em}
+  .dialogue{padding:10px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001s !important; animation-iteration-count:1 !important; transition-duration:.001s !important}
+}
+</style>
+</head>
+<body>
+<canvas id="bgfx" aria-hidden="true"></canvas>
+<div class="crt" aria-hidden="true"></div>
+
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><span class="brand-year">2027</span><span class="brand-dot">·</span><span class="brand-name">PIXEL DESTINY</span></div>
+    <div class="top-controls">
+      <div class="lang-switch" role="group" aria-label="Language / 언어">
+        <button type="button" data-lang="en" class="on">EN</button>
+        <button type="button" data-lang="kr">KR</button>
+      </div>
+      <button type="button" id="muteBtn" class="sfx-btn" aria-pressed="false" title="Sound on/off">
+        <span class="sfx-icon">♪</span><span id="sfxLabel">SFX ON</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ================= START ================= -->
+    <section class="screen active" id="screen-start">
+      <div class="start-inner">
+        <div class="eyebrow" data-i18n="eyebrow">A 60-SECOND FORTUNE GENERATOR</div>
+        <h1 class="game-title"><span class="l1">PIXEL</span><span class="l2">DESTINY</span></h1>
+        <div class="year-badge">2027</div>
+        <p class="tagline" data-i18n="tagline">Seven choices. Four stats. Ten possible fates.</p>
+        <div class="hero-stage">
+          <span class="sparkle" style="left:8px; top:18px"></span>
+          <span class="sparkle" style="right:10px; top:46px; animation-delay:.6s"></span>
+          <span class="sparkle" style="left:20px; bottom:26px; animation-delay:1.1s"></span>
+          <canvas id="heroCanvas" width="16" height="20"></canvas>
+        </div>
+        <button type="button" class="btn primary" id="startBtn" data-i18n="start">START 2027 QUEST</button>
+        <div class="hint" data-i18n="hint">7 ROUNDS · 4 STATS · 10 DESTINIES · 4 SECRETS</div>
+      </div>
+    </section>
+
+    <!-- ================= PLAY ================= -->
+    <section class="screen" id="screen-play">
+      <div class="hud">
+        <div class="hud-top">
+          <div class="round-tag"><span data-i18n="round">ROUND</span> <b id="roundNum">01</b>/07</div>
+          <div class="progress" id="progress"></div>
+        </div>
+        <div class="round-title"><span class="round-tag2" id="roundTag">JAN</span><span id="roundName">THE FIRST PAYCHECK</span></div>
+        <div class="stats" id="stats"></div>
+      </div>
+
+      <div class="stage">
+        <div class="scene-wrap"><canvas id="sceneCanvas" width="160" height="100"></canvas></div>
+        <div class="event-box"><p class="event-text" id="eventText"></p></div>
+      </div>
+
+      <div class="choices" id="choices"></div>
+
+      <div class="dialogue" id="dialogue" aria-live="polite">
+        <div class="dlg-label" data-i18n="fate">FATE</div>
+        <p id="dlgText"></p>
+        <div class="dlg-row">
+          <div class="dlg-stat" id="dlgStat"></div>
+          <button type="button" class="btn small" id="nextBtn" data-i18n="next">NEXT ▶</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= END ================= -->
+    <section class="screen" id="screen-end">
+      <div class="end-scroll">
+        <div class="end-head">
+          <span data-i18n="yourFate">YOUR 2027 DESTINY</span>
+          <span class="rank-chip" id="rankChip">SSR</span>
+        </div>
+        <div class="card-wrap"><canvas id="cardPreview" width="1080" height="1350"></canvas></div>
+        <div class="end-actions">
+          <div class="row">
+            <button type="button" class="btn primary" id="saveBtn" data-i18n="save">SAVE CARD</button>
+            <button type="button" class="btn" id="storyBtn" data-i18n="story">STORY CARD</button>
+          </div>
+          <div class="row">
+            <button type="button" class="btn" id="shareBtn" data-i18n="share">SHARE ON X</button>
+            <button type="button" class="btn" id="copyBtn" data-i18n="copy">COPY LINK</button>
+          </div>
+          <button type="button" class="btn gold" id="backroomBtn" data-i18n="backroom" hidden>◆ BACK ROOM</button>
+          <button type="button" class="btn gold" id="packBtn" data-i18n="pack">UNLOCK FULL 2027 PACK · $2.99</button>
+          <button type="button" class="btn ghost" id="againBtn" data-i18n="again">PLAY AGAIN ↺</button>
+        </div>
+        <div class="proto-note" data-i18n="protoNote">v1.0 · NOT AFFILIATED WITH ANY ORACLE</div>
+      </div>
+    </section>
+
+    <!-- ================= BOSS ================= -->
+    <section class="screen" id="screen-boss">
+      <div class="boss-stage">
+        <div class="boss-kicker" data-i18n="bossTag">HIDDEN ROUTE</div>
+        <div class="boss-orb"><canvas id="bossCanvas" width="16" height="16"></canvas></div>
+        <h2 class="boss-title" data-i18n="bossName">THE ARCHIVIST</h2>
+        <p class="boss-line" id="bossLine" data-i18n="bossLine"></p>
+        <div class="boss-options" id="bossOptions"></div>
+        <p class="boss-note" data-i18n="bossNote"></p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ================= PACK MODAL ================= -->
+<div class="modal-backdrop" id="packModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="packTitleEl">
+    <button type="button" class="modal-close" id="packClose" aria-label="Close">✕</button>
+    <h2 id="packTitleEl" data-i18n="packTitle">FULL 2027 PACK</h2>
+    <p class="sub" data-i18n="packSub">Everything the free card left out.</p>
+    <ul>
+      <li><span class="no">01</span><span data-i18n="packItem1"></span></li>
+      <li><span class="no">02</span><span data-i18n="packItem2"></span></li>
+      <li><span class="no">03</span><span data-i18n="packItem3"></span></li>
+    </ul>
+    <div class="price">
+      <b data-i18n="packPrice">$2.99</b>
+      <span data-i18n="packPriceSub">one-time · instant download</span>
+    </div>
+    <button type="button" class="btn primary" id="packCta" data-i18n="packCta">GET IT ON GUMROAD →</button>
+    <div class="pack-code">
+      <div class="pc-label" data-i18n="codeLabel">HAVE A PACK CODE?</div>
+      <div class="pc-row">
+        <input id="packCodeInput" type="text" maxlength="12" autocomplete="off" autocapitalize="characters"
+               spellcheck="false" placeholder="••••••••••" aria-label="Pack code">
+        <button type="button" class="btn small" id="packCodeBtn" data-i18n="codeApply">APPLY</button>
+      </div>
+    </div>
+    <p class="note" data-i18n="packNote">Prototype preview. Checkout link will be connected here.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* ==========================================================================
+   2027: PIXEL DESTINY
+   Code-drawn 16-bit pixel art, Web Audio chiptune SFX, canvas trading card.
+   No build step, no external runtime dependency (fonts are local).
+   ========================================================================== */
+
+/* ----------------------------- i18n ------------------------------------- */
+const I18N = {
+  en: {
+    eyebrow: 'A 60-SECOND FORTUNE GENERATOR',
+    tagline: 'Seven choices. Four stats. Ten possible fates.',
+    start: 'START 2027 QUEST',
+    hint: '7 ROUNDS · 4 STATS · 10 DESTINIES · 4 SECRETS',
+    fate: 'FATE',
+    next: 'NEXT ▶',
+    yourFate: 'YOUR 2027 DESTINY',
+    save: 'SAVE CARD',
+    story: 'STORY CARD',
+    share: 'SHARE ON X',
+    copy: 'COPY LINK',
+    pack: 'UNLOCK FULL 2027 PACK · $2.99',
+    again: 'PLAY AGAIN ↺',
+    protoNote: 'v1.0 · NOT AFFILIATED WITH ANY ORACLE',
+    copied: 'LINK COPIED',
+    coming: 'GUMROAD CHECKOUT OPENS SOON',
+    packTitle: 'FULL 2027 PACK',
+    packSub: 'Everything the free card leaves out.',
+    packItem1: '39-page Pixel Fate Almanac — all 14 endings, every route, the boss',
+    packItem2: '6 hi-res 16-bit wallpapers — 4 phone, 2 desktop',
+    packItem3: 'Back Room key — unlocks the 4 hidden endings in this game',
+    packPrice: '$2.99',
+    packPriceSub: 'one-time · instant download',
+    packCta: 'GET IT ON GUMROAD →',
+    packNote: 'Instant download · PDF + 6 wallpapers + unlock code',
+    bossTag: 'HIDDEN ROUTE · SOMETHING IS FILING',
+    bossName: 'THE ARCHIVIST',
+    bossLine: 'You are late. You are also early. Sit down. Which file do you take?',
+    bossA: 'The file with my name on it.',
+    bossB: 'The file with no name.',
+    bossC: 'The file that is still being written.',
+    bossNote: 'There is no wrong file. The year keeps the one you chose.',
+    backroom: '◆ BACK ROOM',
+    backroomOpen: 'THE BACK ROOM IS OPEN',
+    codeLabel: 'HAVE A PACK CODE?',
+    codeApply: 'APPLY',
+    codeOk: 'CODE ACCEPTED · BACK ROOM UNLOCKED',
+    codeBad: 'THAT CODE IS NOT FROM THIS YEAR',
+    cardTitle: '2027 DESTINY CARD',
+    playYours: 'PLAY YOUR OWN 2027 →',
+    rank: 'FATE RANK',
+    power: 'FATE POWER',
+    luckyItem: 'LUCKY ITEM',
+    luckyNumber: 'LUCKY NUMBER',
+    luckyMonth: 'LUCKY MONTH',
+    sfxOn: 'SFX ON',
+    sfxOff: 'SFX OFF',
+    stats: { wealth: 'WEALTH', luck: 'LUCK', love: 'LOVE', chaos: 'CHAOS' },
+    round: 'ROUND',
+    of: '/07',
+    shareText: (rank, title) => `I rolled ${rank} — “${title}” for 2027 in 2027: PIXEL DESTINY 🔮\n\nWhat does your 2027 look like?`
+  },
+  kr: {
+    eyebrow: '60초 운명 생성기',
+    tagline: '선택 일곱 번, 스탯 넷, 운명 열 가지.',
+    start: '2027 퀘스트 시작',
+    hint: '7라운드 · 4스탯 · 10가지 운명 · 4가지 비밀',
+    fate: '운명',
+    next: '다음 ▶',
+    yourFate: '당신의 2027 운명',
+    save: '카드 저장',
+    story: '스토리 카드',
+    share: 'X에 공유',
+    copy: '링크 복사',
+    pack: '2027 풀 팩 열기 · $2.99',
+    again: '다시 하기 ↺',
+    protoNote: 'v1.0 · 어떤 점술가와도 무관합니다',
+    copied: '링크를 복사했어요',
+    coming: 'Gumroad 결제는 곧 열립니다',
+    packTitle: '2027 풀 팩',
+    packSub: '무료 카드에 담기지 않은 모든 것.',
+    packItem1: '39쪽 픽셀 운명 연감 — 14가지 엔딩, 모든 루트, 보스',
+    packItem2: '고화질 16비트 월페이퍼 6종 — 폰 4 + 데스크톱 2',
+    packItem3: '백룸 키 — 이 게임의 숨겨진 엔딩 4종 해금',
+    packPrice: '$2.99',
+    packPriceSub: '1회 결제 · 즉시 다운로드',
+    packCta: 'Gumroad에서 받기 →',
+    packNote: '즉시 다운로드 · PDF + 월페이퍼 6종 + 언락 코드',
+    bossTag: '숨겨진 루트 · 무언가가 기록 중이다',
+    bossName: '기록 보관자',
+    bossLine: '너는 늦었다. 또한 이르다. 앉아라. 어느 파일을 가져가겠나?',
+    bossA: '내 이름이 적힌 파일.',
+    bossB: '이름이 없는 파일.',
+    bossC: '아직 쓰이고 있는 파일.',
+    bossNote: '틀린 파일은 없다. 올해는 당신이 고른 것을 기억한다.',
+    backroom: '◆ 백룸',
+    backroomOpen: '백룸이 열렸다',
+    codeLabel: '팩 코드가 있나요?',
+    codeApply: '적용',
+    codeOk: '코드 확인 · 백룸 해금',
+    codeBad: '올해의 코드가 아닙니다',
+    cardTitle: '2027 운명 카드',
+    playYours: '당신의 2027 뽑기 →',
+    rank: '운명 등급',
+    power: '운명 파워',
+    luckyItem: '행운의 아이템',
+    luckyNumber: '행운의 숫자',
+    luckyMonth: '행운의 달',
+    sfxOn: '소리 켬',
+    sfxOff: '소리 끔',
+    stats: { wealth: '재물', luck: '행운', love: '인연', chaos: '혼돈' },
+    round: '라운드',
+    of: '/07',
+    shareText: (rank, title) => `2027년 내 운명은 [${rank}] ${title} 🔮\n\n당신의 2027은 어떤가요?`
+  }
+};
+
+/* --------------------------- helpers ------------------------------------ */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const L = (obj) => (obj && (obj[state.lang] || obj.en)) || '';
+
+function hashStr(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function mixHex(a, b, t) {
+  const pa = [parseInt(a.slice(1, 3), 16), parseInt(a.slice(3, 5), 16), parseInt(a.slice(5, 7), 16)];
+  const pb = [parseInt(b.slice(1, 3), 16), parseInt(b.slice(3, 5), 16), parseInt(b.slice(5, 7), 16)];
+  const c = pa.map((v, i) => Math.round(v + (pb[i] - v) * t));
+  return 'rgb(' + c.join(',') + ')';
+}
+function rgba(hex, a) {
+  const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+/* --------------------------- pixel sprites ------------------------------ */
+const INK = '#0a0a1c';
+
+function psprite(w, h, fn, outline = true) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingEnabled = false;
+
+  const set = (x, y, col) => {
+    if (x < 0 || y < 0 || x >= w || y >= h || !col) return;
+    g.fillStyle = col; g.fillRect(x | 0, y | 0, 1, 1);
+  };
+  const api = {
+    px: set,
+    rect(x, y, rw, rh, col) {
+      for (let j = 0; j < rh; j++) for (let i = 0; i < rw; i++) set(x + i, y + j, col);
+    },
+    disc(cx, cy, r, col) {
+      const x0 = Math.floor(cx - r), x1 = Math.ceil(cx + r);
+      const y0 = Math.floor(cy - r), y1 = Math.ceil(cy + r);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const dx = x + 0.5 - cx, dy = y + 0.5 - cy;
+        if (dx * dx + dy * dy <= r * r) set(x, y, col);
+      }
+    },
+    erase(cx, cy, r) {
+      g.globalCompositeOperation = 'destination-out';
+      api.disc(cx, cy, r, '#000');
+      g.globalCompositeOperation = 'source-over';
+    },
+    line(x0, y0, x1, y1, col) {
+      x0 |= 0; y0 |= 0; x1 |= 0; y1 |= 0;
+      const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+      const dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+      let err = dx + dy;
+      for (;;) {
+        set(x0, y0, col);
+        if (x0 === x1 && y0 === y1) break;
+        const e2 = 2 * err;
+        if (e2 >= dy) { err += dy; x0 += sx; }
+        if (e2 <= dx) { err += dx; y0 += sy; }
+      }
+    },
+    tri(ax, ay, bx, by, cx, cy, col) {
+      const minX = Math.floor(Math.min(ax, bx, cx)), maxX = Math.ceil(Math.max(ax, bx, cx));
+      const minY = Math.floor(Math.min(ay, by, cy)), maxY = Math.ceil(Math.max(ay, by, cy));
+      const s = (px, py, x0, y0, x1, y1) => (px - x1) * (y0 - y1) - (x0 - x1) * (py - y1);
+      for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
+        const px = x + 0.5, py = y + 0.5;
+        const d1 = s(px, py, ax, ay, bx, by);
+        const d2 = s(px, py, bx, by, cx, cy);
+        const d3 = s(px, py, cx, cy, ax, ay);
+        const neg = d1 < 0 || d2 < 0 || d3 < 0;
+        const pos = d1 > 0 || d2 > 0 || d3 > 0;
+        if (!(neg && pos)) set(x, y, col);
+      }
+    }
+  };
+
+  fn(api);
+
+  if (outline) {
+    const img = g.getImageData(0, 0, w, h);
+    const d = img.data;
+    const src = new Uint8ClampedArray(d);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      if (src[i + 3] > 0) continue;
+      let edge = false;
+      const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (let k = 0; k < 4; k++) {
+        const nx = x + nb[k][0], ny = y + nb[k][1];
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        if (src[(ny * w + nx) * 4 + 3] > 0) { edge = true; break; }
+      }
+      if (edge) { d[i] = 10; d[i + 1] = 10; d[i + 2] = 28; d[i + 3] = 255; }
+    }
+    g.putImageData(img, 0, 0);
+  }
+  return c;
+}
+
+const SPR = {};
+SPR.hero = psprite(16, 20, p => {
+  p.rect(5, 0, 6, 1, '#8a4fe0');
+  p.rect(4, 1, 8, 2, '#a86bff');
+  p.rect(3, 3, 10, 1, '#8a4fe0');
+  p.px(8, 0, '#d4b0ff');
+  p.rect(5, 4, 6, 5, '#f2c49a');
+  p.px(6, 6, INK); p.px(9, 6, INK);
+  p.px(5, 7, '#ffb3c9'); p.px(10, 7, '#ffb3c9');
+  p.rect(7, 8, 2, 1, '#c98a6a');
+  p.rect(5, 9, 6, 1, '#ff5f8e');
+  p.rect(11, 9, 2, 3, '#ff5f8e');
+  p.rect(5, 10, 6, 4, '#3f3f78');
+  p.rect(3, 11, 2, 3, '#3f3f78'); p.rect(11, 11, 2, 3, '#3f3f78');
+  p.px(3, 14, '#f2c49a'); p.px(12, 14, '#f2c49a');
+  p.rect(5, 14, 2, 4, '#2a2a4e'); p.rect(9, 14, 2, 4, '#2a2a4e');
+  p.rect(4, 18, 3, 2, '#141428'); p.rect(9, 18, 3, 2, '#141428');
+});
+SPR.coin = psprite(16, 16, p => {
+  p.disc(8, 8, 7, '#b8791c');
+  p.disc(8, 8, 6, '#ffcf4d');
+  p.disc(8, 8, 4.6, '#ffe9a8');
+  p.px(8, 4, '#b8791c'); p.px(8, 5, '#b8791c');
+  p.rect(6, 7, 5, 1, '#b8791c'); p.rect(5, 8, 7, 1, '#b8791c'); p.rect(6, 9, 5, 1, '#b8791c');
+  p.px(8, 10, '#b8791c'); p.px(8, 11, '#b8791c');
+  p.px(5, 3, '#fffbe0');
+});
+SPR.rocket = psprite(16, 16, p => {
+  p.rect(6, 4, 4, 9, '#e8e8f8');
+  p.tri(6, 4, 10, 4, 8, 0, '#ff5f8e');
+  p.rect(4, 9, 2, 4, '#ff5f8e'); p.rect(10, 9, 2, 4, '#ff5f8e');
+  p.disc(8, 7, 1.6, '#4fd8ff');
+  p.rect(6, 13, 4, 2, '#ff9a3c'); p.rect(7, 15, 2, 1, '#ffcf4d');
+});
+SPR.heart = psprite(16, 16, p => {
+  p.disc(5.5, 6, 3.4, '#ff5f8e'); p.disc(10.5, 6, 3.4, '#ff5f8e');
+  p.tri(2, 7, 14, 7, 8, 14.5, '#ff5f8e');
+  p.px(4, 4, '#ffc2d4'); p.px(5, 4, '#ffc2d4'); p.px(4, 5, '#ffc2d4');
+});
+SPR.clover = psprite(16, 16, p => {
+  p.disc(6, 5.5, 3.2, '#4fbf63'); p.disc(10.5, 5.5, 3.2, '#5ede74');
+  p.disc(6, 10, 3.2, '#5ede74'); p.disc(10.5, 10, 3.2, '#4fbf63');
+  p.rect(7, 11, 2, 4, '#3a8a4a');
+  p.disc(8, 8, 1.2, '#c8ff9a');
+});
+SPR.moon = psprite(16, 16, p => {
+  p.disc(9, 8, 7, '#ffe9a8');
+  p.erase(13, 5.5, 6.4);
+  p.px(2, 3, '#fff6c8'); p.px(3, 2, '#fff6c8'); p.px(2, 12, '#fff6c8');
+});
+SPR.phone = psprite(16, 16, p => {
+  p.rect(3, 0, 10, 16, '#2a2a4e');
+  p.rect(4, 2, 8, 11, '#4fd8ff');
+  p.rect(5, 3, 6, 9, '#0e2a44');
+  p.rect(7, 5, 4, 4, '#f4f2ff');
+  p.px(8, 6, '#ff5f8e'); p.px(9, 6, '#ff5f8e'); p.px(8, 7, '#ff5f8e'); p.px(9, 7, '#ff5f8e');
+  p.px(6, 14, '#8a8ab0'); p.px(7, 14, '#8a8ab0'); p.px(8, 14, '#8a8ab0');
+});
+SPR.door = psprite(16, 16, p => {
+  p.rect(3, 1, 10, 14, '#7a4ac0');
+  p.rect(4, 2, 8, 13, '#2a1246');
+  p.rect(5, 3, 6, 12, '#4a2478');
+  p.px(10, 9, '#ffcf4d'); p.px(10, 10, '#ffcf4d');
+  p.rect(4, 14, 8, 1, '#ffcf4d');
+  p.px(7, 2, '#c9a0ff');
+});
+SPR.crown = psprite(16, 16, p => {
+  p.rect(2, 10, 12, 4, '#ffcf4d');
+  p.tri(2, 10, 6, 2, 8, 10, '#ffcf4d');
+  p.tri(8, 10, 10, 2, 14, 10, '#ffcf4d');
+  p.px(2, 9, '#ffcf4d'); p.px(10, 1, '#ffe9a8'); p.px(14, 9, '#ffcf4d');
+  p.px(5, 12, '#ff5f8e'); p.px(8, 12, '#4fd8ff'); p.px(11, 12, '#6fe07a');
+  p.rect(2, 13, 12, 1, '#b8791c');
+});
+SPR.whale = psprite(16, 16, p => {
+  p.disc(7, 9, 5, '#3fa9ff');
+  p.rect(3, 9, 9, 3, '#3fa9ff');
+  p.tri(11, 7, 16, 2, 16, 11, '#2f7fd8');
+  p.px(5, 8, INK);
+  p.rect(4, 11, 6, 1, '#9fe0ff');
+  p.px(7, 3, '#c8f0ff'); p.px(7, 4, '#c8f0ff'); p.px(6, 2, '#c8f0ff'); p.px(8, 2, '#c8f0ff');
+});
+SPR.star = psprite(16, 16, p => {
+  p.disc(8, 8, 2, '#fff1b8');
+  p.line(8, 0, 8, 15, '#ffcf4d'); p.line(0, 8, 15, 8, '#ffcf4d');
+  p.line(3, 3, 12, 12, '#a86bff'); p.line(12, 3, 3, 12, '#4fd8ff');
+  p.px(8, 8, '#ffffff');
+});
+SPR.ghost = psprite(16, 16, p => {
+  p.disc(8, 7, 5, '#e8e8ff'); p.rect(3, 7, 10, 6, '#e8e8ff');
+  p.rect(3, 13, 1, 1, '#e8e8ff'); p.rect(6, 13, 1, 1, '#e8e8ff');
+  p.rect(9, 13, 1, 1, '#e8e8ff'); p.rect(12, 13, 1, 1, '#e8e8ff');
+  p.px(6, 7, INK); p.px(10, 7, INK);
+  p.px(5, 9, '#ffb3c9'); p.px(11, 9, '#ffb3c9');
+});
+SPR.dice = psprite(16, 16, p => {
+  p.rect(2, 2, 12, 12, '#f4f2ff');
+  p.rect(2, 2, 12, 1, '#ffffff');
+  [[4, 4], [10, 4], [7, 7], [4, 10], [10, 10]].forEach(([x, y]) => p.rect(x, y, 2, 2, '#2a2a4e'));
+});
+SPR.skull = psprite(16, 16, p => {
+  p.disc(8, 7, 5.2, '#f4f2ff'); p.rect(4, 9, 8, 4, '#f4f2ff');
+  p.rect(5, 6, 2, 3, '#2a2a4e'); p.rect(9, 6, 2, 3, '#2a2a4e');
+  p.px(8, 9, '#2a2a4e');
+  p.rect(5, 12, 1, 1, '#2a2a4e'); p.rect(7, 12, 1, 1, '#2a2a4e');
+  p.rect(9, 12, 1, 1, '#2a2a4e'); p.rect(11, 12, 1, 1, '#2a2a4e');
+});
+
+/* --------------------------- game data ---------------------------------- */
+const ROUNDS = [
+  {
+    tag: { en: 'JAN', kr: '1월' },
+    title: { en: 'THE FIRST PAYCHECK', kr: '첫 월급' },
+    sprite: 'coin',
+    text: {
+      en: 'Your January paycheck lands at 00:01. The universe is watching to see what kind of person you will be in 2027.',
+      kr: '1월 월급이 00:01에 들어왔다. 우주는 당신이 2027년에 어떤 사람일지 지켜보고 있다.'
+    },
+    options: [
+      {
+        label: { en: 'Go all-in on a coin called $DOOMSCROLL', kr: '$DOOMSCROLL 코인에 전액 투자' },
+        delta: { wealth: 3, chaos: 2 },
+        react: {
+          en: 'It pumps 400% at 4AM, then dumps 380% by lunch. You feel alive.',
+          kr: '새벽 4시에 400% 오르고, 점심엔 380% 빠진다. 살아있음이 느껴진다.'
+        }
+      },
+      {
+        label: { en: 'Open a savings account called “Emergency Ramen Fund”', kr: '‘비상 라면 기금’ 통장을 만든다' },
+        delta: { wealth: 2, luck: 1 },
+        react: {
+          en: 'The bank teller laughs. The interest rate does not.',
+          kr: '은행원이 웃는다. 금리는 웃지 않는다.'
+        }
+      },
+      {
+        label: { en: 'Buy a $420 keyboard to “boost productivity”', kr: '생산성 향상용 42만 원 키보드' },
+        delta: { chaos: 2, love: 1, wealth: -1 },
+        react: {
+          en: 'Your typing sounds incredible. Nothing gets typed.',
+          kr: '타건음은 환상적이다. 아무것도 타이핑되지 않는다.'
+        }
+      }
+    ]
+  },
+  {
+    tag: { en: 'FEB', kr: '2월' },
+    title: { en: 'THE 2AM SIDE QUEST', kr: '새벽 2시 사이드 퀘스트' },
+    sprite: 'rocket',
+    text: {
+      en: 'It is 2AM on a Tuesday. An idea arrives fully formed, like it was delivered by a very confident pigeon.',
+      kr: '화요일 새벽 2시. 아이디어가 완성된 채로 찾아온다. 아주 자신감 넘치는 비둘기가 배달한 것처럼.'
+    },
+    options: [
+      {
+        label: { en: 'Ship the app tonight. README optional.', kr: '오늘 밤 앱 출시. 설명서는 선택' },
+        delta: { wealth: 3, chaos: 1 },
+        react: {
+          en: 'By 4AM you have users. Three of them are your own alt accounts.',
+          kr: '새벽 4시, 유저가 생겼다. 셋은 당신의 부계정이다.'
+        }
+      },
+      {
+        label: { en: 'Pitch it to your boss as a “synergy initiative”', kr: '상사에게 ‘시너지 이니셔티브’로 보고' },
+        delta: { wealth: 2, luck: 1 },
+        react: {
+          en: '“Interesting,” says your boss. The word echoes in your skull for a month.',
+          kr: '“흥미롭네.” 그 한마디가 한 달 동안 머릿속에서 울린다.'
+        }
+      },
+      {
+        label: { en: 'Take the nap. The idea will come back.', kr: '일단 잔다. 아이디어는 돌아온다' },
+        delta: { love: 2, luck: 1 },
+        react: {
+          en: 'It does come back — six months later, in the shower, without its wallet.',
+          kr: '정말 돌아온다. 6개월 뒤, 샤워실에서, 지갑도 없이.'
+        }
+      }
+    ]
+  },
+  {
+    tag: { en: 'MAR', kr: '3월' },
+    title: { en: 'THE DM', kr: '그 DM' },
+    sprite: 'heart',
+    text: {
+      en: 'A stranger with good taste replies to your story with a single emoji. The year tilts slightly.',
+      kr: '센스 있는 낯선 사람이 당신의 스토리에 이모지 하나로 답했다. 올해가 살짝 기울어진다.'
+    },
+    options: [
+      {
+        label: { en: 'Reply with a meme from 2011', kr: '2011년 밈으로 답장' },
+        delta: { love: 2, chaos: 1 },
+        react: {
+          en: 'They reply with one from 2009. This is either love or a very old war.',
+          kr: '상대는 2009년 밈으로 답한다. 사랑이거나 아주 오래된 전쟁이다.'
+        }
+      },
+      {
+        label: { en: 'Send a 47-second voice note', kr: '47초 음성 메시지 전송' },
+        delta: { love: 3, luck: 1 },
+        react: {
+          en: 'You say “anyway” eleven times. They listen twice.',
+          kr: '“아무튼”을 열한 번 말한다. 상대는 두 번 듣는다.'
+        }
+      },
+      {
+        label: { en: 'Leave them on read and overthink until June', kr: '읽씹하고 6월까지 혼자 생각한다' },
+        delta: { chaos: 2, love: -1 },
+        react: {
+          en: 'You draft 14 replies. You send zero. Your brain bills you for overtime.',
+          kr: '답장 14개를 쓰고 0개를 보낸다. 뇌가 야근 수당을 청구한다.'
+        }
+      }
+    ]
+  },
+  {
+    tag: { en: 'MAY', kr: '5월' },
+    title: { en: 'THE GLITCH', kr: '글리치' },
+    sprite: 'clover',
+    text: {
+      en: 'You find a coin on the crosswalk. The traffic light has been counting down from 4 for a while now.',
+      kr: '횡단보도에서 동전을 주웠다. 신호등이 한참 전부터 4초에서 줄어들지 않는다.'
+    },
+    options: [
+      {
+        label: { en: 'Pick it up. Free money is free.', kr: '줍는다. 공짜 돈은 공짜다' },
+        delta: { luck: 3 },
+        react: {
+          en: 'It is a 500-won coin and a phone number written in silver marker.',
+          kr: '500원 동전과, 은색 마커로 적힌 전화번호 하나.'
+        }
+      },
+      {
+        label: { en: 'Leave it. That is a cursed coin.', kr: '두고 간다. 저주받은 동전이다' },
+        delta: { luck: 1, love: 1, wealth: 1 },
+        react: {
+          en: 'You feel briefly noble. The universe refunds you 2% of your rent.',
+          kr: '잠깐 고귀해진 기분. 우주가 월세의 2%를 환급해준다.'
+        }
+      },
+      {
+        label: { en: 'Give it to a pigeon for good karma', kr: '비둘기에게 줘서 공덕을 쌓는다' },
+        delta: { love: 3, luck: 1 },
+        react: {
+          en: 'The pigeon accepts. You are now, technically, married.',
+          kr: '비둘기가 받아들인다. 당신은 이제 기술적으로 혼인 상태다.'
+        }
+      }
+    ]
+  },
+  {
+    tag: { en: 'AUG', kr: '8월' },
+    title: { en: '3:00 AM, AGAIN', kr: '다시 새벽 3시' },
+    sprite: 'moon',
+    text: {
+      en: 'The screen glows. The algorithm has learned exactly what keeps you there. It has a plan for you.',
+      kr: '화면이 빛난다. 알고리즘은 당신을 붙잡는 법을 정확히 배웠다. 당신을 위한 계획이 있다.'
+    },
+    options: [
+      {
+        label: { en: 'Sleep like a responsible adult', kr: '책임 있는 어른처럼 잔다' },
+        delta: { love: 2, luck: 2, chaos: -2 },
+        react: {
+          en: 'You wake up with a personality. It is unnerving.',
+          kr: '인격을 갖춘 채로 깨어난다. 조금 불편하다.'
+        }
+      },
+      {
+        label: { en: 'Doomscroll until the birds start', kr: '새가 울 때까지 새벽 스크롤' },
+        delta: { chaos: 2, wealth: -1 },
+        react: {
+          en: 'You now know everything about a man in Ohio’s pool renovation.',
+          kr: '오하이오 남자의 수영장 공사에 대해 전부 알게 된다.'
+        }
+      },
+      {
+        label: { en: '5AM gym, obviously', kr: '당연히 새벽 5시 헬스장' },
+        delta: { wealth: 2, love: 1, chaos: -1 },
+        react: {
+          en: 'You lift one (1) weight. You tell everyone.',
+          kr: '운동기구를 딱 하나(1개) 든다. 모두에게 알린다.'
+        }
+      }
+    ]
+  },
+  {
+    tag: { en: 'OCT', kr: '10월' },
+    title: { en: 'THE GROUP CHAT', kr: '단체 채팅방' },
+    sprite: 'phone',
+    text: {
+      en: 'The group chat has 143 unread messages and one very interesting invitation.',
+      kr: '단체방에 안 읽은 메시지 143개와, 아주 흥미로운 초대장 하나가 있다.'
+    },
+    options: [
+      {
+        label: { en: 'Join a 12-person crypto group buy', kr: '12인 코인 공동구매에 참여' },
+        delta: { wealth: 3, chaos: 2 },
+        react: {
+          en: 'You are now “the guy who asked about fees.” Nobody answers.',
+          kr: '당신은 이제 ‘수수료 물어본 사람’이다. 아무도 답하지 않는다.'
+        }
+      },
+      {
+        label: { en: 'Mute the chat, keep the friends', kr: '채팅방은 끄고 친구는 지킨다' },
+        delta: { love: 2, luck: 2 },
+        react: {
+          en: 'Your phone goes quiet. Your friendship survives.',
+          kr: '폰이 조용해진다. 우정은 살아남는다.'
+        }
+      },
+      {
+        label: { en: 'Reply “lol” to a wedding invitation', kr: '청첩장에 “ㅋ”이라고 답한다' },
+        delta: { chaos: 3, love: -2 },
+        react: {
+          en: 'The bride has already seen it. The bride has already screenshotted it.',
+          kr: '신부가 이미 봤다. 신부가 이미 스크린샷을 찍었다.'
+        }
+      }
+    ]
+  },
+  {
+    tag: { en: 'DEC', kr: '12월' },
+    title: { en: 'THE DOOR AT THE END OF 2027', kr: '2027의 끝, 그 문' },
+    sprite: 'door',
+    text: {
+      en: 'December 31st. Three doors stand in the hallway of the year. One of them is humming.',
+      kr: '12월 31일. 한 해의 복도에 문이 세 개 서 있다. 그중 하나가 낮게 진동한다.'
+    },
+    options: [
+      {
+        label: { en: 'The gold door. Obviously.', kr: '금빛 문. 당연히' },
+        delta: { wealth: 3, luck: 1 },
+        react: {
+          en: 'It opens into a room where everything is on sale and nothing is in stock.',
+          kr: '모든 게 세일 중이고 아무것도 재고가 없는 방으로 이어진다.'
+        }
+      },
+      {
+        label: { en: 'The pink door with your name on it', kr: '내 이름이 적힌 분홍빛 문' },
+        delta: { love: 3, luck: 1 },
+        react: {
+          en: 'Someone inside says “took you long enough.”',
+          kr: '안에서 누군가 말한다. “좀 늦었네.”'
+        }
+      },
+      {
+        label: { en: 'The unmarked door that hums', kr: '이름 없이 진동하는 문' },
+        delta: { chaos: 3, luck: 2 },
+        react: {
+          en: 'It was a vending machine the whole time. You have never felt more seen.',
+          kr: '사실 내내 자판기였다. 이렇게까지 이해받은 적은 없었다.'
+        }
+      }
+    ]
+  }
+];
+
+const RARITY = {
+  SSR: { c: '#ffcf4d', c2: '#fff3c4', bg: 'rgba(255,207,77,.16)', label: 'SSR' },
+  SR:  { c: '#b98cff', c2: '#e6d6ff', bg: 'rgba(168,107,255,.16)', label: 'SR' },
+  R:   { c: '#4fd8ff', c2: '#c9f4ff', bg: 'rgba(79,216,255,.13)', label: 'R' },
+  CURSED: { c: '#6fe07a', c2: '#ff5f8e', bg: 'rgba(111,224,122,.13)', label: 'CURSED' },
+  SECRET: { c: '#ff8fe0', c2: '#ffe0f4', bg: 'rgba(255,143,224,.16)', label: 'SECRET' },
+  ULTRA: { c: '#ffffff', c2: '#ffcf4d', bg: 'rgba(255,255,255,.13)', label: 'ULTRA' }
+};
+
+const ENDINGS = [
+  {
+    id: 'whale', rarity: 'SSR', sigil: 'whale',
+    title: { en: 'THE COMPOUND INTEREST WHALE', kr: '복리의 고래' },
+    prophecy: {
+      en: 'Money will find you in places you forgot you left it.',
+      kr: '돈은 당신이 잊고 있던 곳에서 당신을 찾아온다.'
+    }
+  },
+  {
+    id: 'multiverse', rarity: 'SSR', sigil: 'star',
+    title: { en: 'THE MAIN CHARACTER OF THE MULTIVERSE', kr: '멀티버스의 주인공' },
+    prophecy: {
+      en: 'Every version of 2027 agrees: you were the plot.',
+      kr: '모든 버전의 2027이 동의한다. 주인공은 당신이었다.'
+    }
+  },
+  {
+    id: 'soulmate', rarity: 'SSR', sigil: 'heart',
+    title: { en: 'THE SOULMATE ARC', kr: '소울메이트 아크' },
+    prophecy: {
+      en: 'The person you are texting is telling their friends about you right now.',
+      kr: '지금 당신과 메시지를 나누는 그 사람이 친구들에게 당신 이야기를 하고 있다.'
+    }
+  },
+  {
+    id: 'empire', rarity: 'SR', sigil: 'crown',
+    title: { en: 'FOUNDER OF A 3AM EMPIRE', kr: '새벽 3시 제국의 창업자' },
+    prophecy: {
+      en: 'Your side project pays your rent before it pays your salary.',
+      kr: '사이드 프로젝트가 월급보다 먼저 월세를 내준다.'
+    }
+  },
+  {
+    id: 'luckiest', rarity: 'SR', sigil: 'clover',
+    title: { en: 'THE LUCKIEST NOBODY ALIVE', kr: '지구에서 가장 운 좋은 무명인' },
+    prophecy: {
+      en: 'You will win things you did not know you entered.',
+      kr: '당신은 응모한 줄도 모르던 것들에 당첨된다.'
+    }
+  },
+  {
+    id: 'cryptid', rarity: 'SR', sigil: 'ghost',
+    title: { en: 'THE BELOVED NEIGHBORHOOD CRYPTID', kr: '동네가 사랑하는 크립티드' },
+    prophecy: {
+      en: 'People will describe you as “the nice one” to someone you will never meet.',
+      kr: '당신은 만나지 않을 누군가에게 “좋은 사람”으로 설명된다.'
+    }
+  },
+  {
+    id: 'sidequest', rarity: 'R', sigil: 'dice',
+    title: { en: 'CERTIFIED SIDE-QUEST ENJOYER', kr: '공인 사이드퀘스트 감상가' },
+    prophecy: {
+      en: 'Your main quest stays paused. Your menu is amazing.',
+      kr: '메인 퀘스트는 계속 정지 상태. 사이드 메뉴는 미슐랭급이다.'
+    }
+  },
+  {
+    id: 'npc', rarity: 'R', sigil: 'hero',
+    title: { en: 'NPC WITH GREAT HAIR', kr: '머리가 아주 좋은 NPC' },
+    prophecy: {
+      en: 'You will be in the background of someone’s best photo of 2027.',
+      kr: '당신은 누군가의 2027년 최고의 사진 배경에 찍혀 있다.'
+    }
+  },
+  {
+    id: 'cursedchat', rarity: 'CURSED', sigil: 'phone',
+    title: { en: 'CURSED BY YOUR OWN GROUP CHAT', kr: '자기 단체방에 저주받은 자' },
+    prophecy: {
+      en: 'The screenshots are permanent. The jokes are forever. Good luck.',
+      kr: '스크린샷은 영구 보관. 밈은 영원하다. 행운을 빈다.'
+    }
+  },
+  {
+    id: 'cursedwifi', rarity: 'CURSED', sigil: 'skull',
+    title: { en: 'THE WI-FI KNOWS YOUR NAME', kr: '와이파이가 당신의 이름을 안다' },
+    prophecy: {
+      en: 'Your devices will connect before you ask. They are being polite about it.',
+      kr: '기기들이 당신이 묻기도 전에 연결된다. 아주 예의 바르게.'
+    }
+  },
+  /* ---- not in the free deck: the three boss files + the back room ---- */
+  {
+    id: 'oracle', rarity: 'SECRET', sigil: 'moon', hidden: true,
+    title: { en: 'THE ORACLE OF 2027', kr: '2027의 오라클' },
+    prophecy: {
+      en: 'You stopped predicting the year. The year started asking you for advice.',
+      kr: '당신은 올해를 예측하기를 멈췄다. 올해가 당신에게 조언을 구하기 시작했다.'
+    }
+  },
+  {
+    id: 'doppel', rarity: 'SECRET', sigil: 'ghost', hidden: true,
+    title: { en: 'THE 2027 DOPPELGÄNGER', kr: '2027의 도플갱어' },
+    prophecy: {
+      en: 'Somewhere in October you will meet yourself. Neither of you will be the copy.',
+      kr: '10월 어딘가에서 당신은 당신 자신을 만난다. 둘 다 사본은 아니다.'
+    }
+  },
+  {
+    id: 'loop', rarity: 'SECRET', sigil: 'dice', hidden: true,
+    title: { en: 'THE PERFECT LOOP', kr: '완벽한 루프' },
+    prophecy: {
+      en: 'You get 2027 twice. The second pass is for everyone you were too busy to notice.',
+      kr: '2027년은 두 번 온다. 두 번째는 너무 바빠서 못 본 사람들을 위한 것이다.'
+    }
+  },
+  {
+    id: 'lastplayer', rarity: 'ULTRA', sigil: 'hero', hidden: true,
+    title: { en: 'THE LAST PLAYER', kr: '마지막 플레이어' },
+    prophecy: {
+      en: 'The year was never random. Someone has been holding the controller the whole time. It was you.',
+      kr: '이 해는 결코 무작위가 아니었다. 누군가 처음부터 컨트롤러를 쥐고 있었다. 바로 당신이다.'
+    }
+  }
+];
+
+const LUCKY_ITEMS = [
+  { en: 'a cracked screen protector', kr: '금 간 액정 보호필름' },
+  { en: 'one very loud umbrella', kr: '소리 큰 우산 한 자루' },
+  { en: 'a 90%-charged power bank', kr: '90% 충전된 보조배터리' },
+  { en: 'a USB-C cable that finally works', kr: '드디어 되는 USB-C 케이블' },
+  { en: 'a pigeon with a plan', kr: '계획이 있는 비둘기' },
+  { en: 'a receipt from 2019', kr: '2019년 영수증' },
+  { en: 'a cat that only appears on Tuesdays', kr: '화요일에만 나타나는 고양이' },
+  { en: 'a makeup sample you never bought', kr: '사지도 않은 화장품 샘플' },
+  { en: 'a bottle cap with a good number', kr: '좋은 숫자가 적힌 병뚜껑' },
+  { en: 'a stranger’s dog that trusts you', kr: '당신을 믿어버린 낯선 사람의 개' }
+];
+const LUCKY_NUMBERS = [7, 3, 21, 27, 42, 88, 11, 4, 9, 77];
+const MONTHS = [
+  { en: 'JANUARY', kr: '1월' }, { en: 'FEBRUARY', kr: '2월' }, { en: 'MARCH', kr: '3월' },
+  { en: 'APRIL', kr: '4월' }, { en: 'MAY', kr: '5월' }, { en: 'JUNE', kr: '6월' },
+  { en: 'JULY', kr: '7월' }, { en: 'AUGUST', kr: '8월' }, { en: 'SEPTEMBER', kr: '9월' },
+  { en: 'OCTOBER', kr: '10월' }, { en: 'NOVEMBER', kr: '11월' }, { en: 'DECEMBER', kr: '12월' }
+];
+
+/* ----------------------------- state ------------------------------------ */
+const STORE_KEY = 'pd2027';
+/* The Archivist: an eighth thing that only appears on this exact path. */
+const BOSS_ROUTE = [1, 2, 1, 2, 0, 1, 2];
+const BOSS_FILES = ['oracle', 'doppel', 'loop'];
+const PACK_CODE = 'PIXEL2027';
+const UNLOCK_KEY = STORE_KEY + '.unlock';
+
+const state = {
+  lang: 'en',
+  muted: false,
+  screen: 'start',
+  round: 0,
+  stats: { wealth: 1, luck: 1, love: 1, chaos: 1 },
+  choices: [],
+  locked: false,
+  awaitingNext: false,
+  lastDelta: null,
+  ending: null,
+  lucky: null
+};
+const STAT_KEYS = ['wealth', 'luck', 'love', 'chaos'];
+
+function t(key) {
+  const pack = I18N[state.lang] || I18N.en;
+  return pack[key] !== undefined ? pack[key] : I18N.en[key];
+}
+
+/* ----------------------------- audio ------------------------------------ */
+const Sfx = {
+  ac: null,
+  master: null,
+  muted: false,
+  ensure() {
+    if (!this.ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      this.ac = new AC();
+      this.master = this.ac.createGain();
+      this.master.gain.value = this.muted ? 0 : 0.15;
+      this.master.connect(this.ac.destination);
+    }
+    if (this.ac.state === 'suspended') this.ac.resume();
+    return this.ac;
+  },
+  tone(freq, dur, { type = 'square', vol = 0.5, at = 0, to = null } = {}) {
+    if (this.muted) return;
+    const ac = this.ensure();
+    if (!ac) return;
+    const t0 = ac.currentTime + at;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (to) osc.frequency.linearRampToValueAtTime(to, t0 + dur);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.001, vol), t0 + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain);
+    gain.connect(this.master);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.03);
+  },
+  hover() { this.tone(740, 0.03, { vol: 0.12 }); },
+  pick() {
+    this.tone(523, 0.06, { vol: 0.35 });
+    this.tone(784, 0.09, { vol: 0.3, at: 0.06 });
+    this.tone(1046, 0.12, { vol: 0.22, at: 0.13 });
+  },
+  stat() { this.tone(1320, 0.03, { vol: 0.12, type: 'triangle' }); },
+  start() {
+    [392, 523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.13, { vol: 0.32, at: i * 0.08 }));
+  },
+  ending(rarity) {
+    const seq = {
+      SSR: [523, 659, 784, 1046, 1318, 1568],
+      SR: [440, 554, 659, 880],
+      R: [392, 494, 587],
+      CURSED: [330, 311, 277, 233, 196]
+    }[rarity] || [392, 494, 587];
+    seq.forEach((f, i) => {
+      this.tone(f, 0.19, { vol: 0.3, at: i * 0.13, type: rarity === 'CURSED' ? 'sawtooth' : 'square' });
+    });
+  },
+  setMuted(m) {
+    this.muted = m;
+    if (this.master) this.master.gain.value = m ? 0 : 0.15;
+  }
+};
+
+/* --------------------------- backdrop art -------------------------------- */
+let bgMoonState = null;
+function drawBackdrop(force) {
+  const c = $('#bgfx');
+  const s = 4;
+  const w = Math.max(80, Math.ceil(window.innerWidth / s));
+  const h = Math.max(80, Math.ceil(window.innerHeight / s));
+  const wantMoon = state.screen === 'start';
+  if (c.width === w && c.height === h && bgMoonState === wantMoon && !force) return;
+  bgMoonState = wantMoon;
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+
+  const grad = g.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#08081a');
+  grad.addColorStop(0.55, '#0d0a22');
+  grad.addColorStop(1, '#120b28');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, w, h);
+
+  const rng = mulberry32(20271231);
+  const starCount = Math.round((w * h) / 700);
+  for (let i = 0; i < starCount; i++) {
+    const x = Math.floor(rng() * w), y = Math.floor(rng() * h * 0.8);
+    const k = rng();
+    g.fillStyle = k > 0.93 ? 'rgba(255,207,77,.8)' : k > 0.8 ? 'rgba(200,180,255,.55)' : 'rgba(255,255,255,.3)';
+    g.fillRect(x, y, 1, 1);
+  }
+
+  // pixel moon (start screen only — the game screens have their own scene moon)
+  if (wantMoon) {
+    const mx = Math.floor(w * 0.84), my = Math.floor(h * 0.12), mr = Math.max(6, Math.floor(w * 0.035));
+    const halo = g.createRadialGradient(mx, my, mr * 0.7, mx, my, mr * 2.6);
+    halo.addColorStop(0, 'rgba(255,246,207,.13)');
+    halo.addColorStop(0.55, 'rgba(255,246,207,.05)');
+    halo.addColorStop(1, 'rgba(255,246,207,0)');
+    g.fillStyle = halo;
+    g.beginPath();
+    g.arc(mx, my, mr * 2.6, 0, Math.PI * 2);
+    g.fill();
+    for (let y = -mr; y <= mr; y++) for (let x = -mr; x <= mr; x++) {
+      if (x * x + y * y <= mr * mr) {
+        g.fillStyle = (x + y) % 5 === 0 ? '#e8dcaa' : '#d8c88c';
+        g.fillRect(mx + x, my + y, 1, 1);
+      }
+    }
+  }
+
+  // skyline
+  const groundY = h - 4;
+  let bx = -2;
+  while (bx < w) {
+    const bw = 3 + Math.floor(rng() * 6);
+    const bh = 4 + Math.floor(rng() * Math.floor(h * 0.16));
+    g.fillStyle = '#0a0918';
+    g.fillRect(bx, groundY - bh, bw, bh);
+    g.fillStyle = 'rgba(120,110,200,.28)';
+    for (let wy = groundY - bh + 2; wy < groundY - 1; wy += 3) {
+      for (let wx = bx + 1; wx < bx + bw - 1; wx += 2) {
+        if (rng() > 0.55) g.fillRect(wx, wy, 1, 1);
+      }
+    }
+    bx += bw + 1 + Math.floor(rng() * 3);
+  }
+  g.fillStyle = '#07070f';
+  g.fillRect(0, groundY, w, 4);
+}
+
+/* --------------------------- scene animation ----------------------------- */
+let sceneRAF = null;
+let sceneLast = 0;
+
+function drawSceneFrame(now) {
+  const round = ROUNDS[state.round];
+  if (!round) return;
+  const c = $('#sceneCanvas');
+  const rect = c.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+
+  // Low-res backing store that matches the frame's aspect ratio, so the
+  // pixel art fills the stage without cropping or stretching.
+  const W = 200;
+  const H = Math.max(80, Math.min(260, Math.round(W * rect.height / rect.width)));
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, W, H);
+
+  const floorY = Math.round(H * 0.76);
+  const skyH = floorY;
+
+  const bands = ['#0a0a1e', '#0d0c26', '#11102e', '#151236', '#191439', '#1d1640', '#201745', '#221848'];
+  const bh = skyH / bands.length;
+  for (let i = 0; i < bands.length; i++) {
+    g.fillStyle = bands[i];
+    g.fillRect(0, Math.floor(i * bh), W, Math.ceil(bh) + 1);
+  }
+
+  const rng = mulberry32(900 + state.round * 31);
+  for (let i = 0; i < 34; i++) {
+    const x = Math.floor(rng() * W), y = 3 + Math.floor(rng() * (skyH - 8));
+    const tw = 0.25 + 0.75 * Math.abs(Math.sin(now / 900 + i * 1.7));
+    g.fillStyle = `rgba(255,255,255,${tw.toFixed(2)})`;
+    g.fillRect(x, y, 1, 1);
+  }
+
+  // moon
+  const mx = W - 34, my = 20, mr = 9;
+  g.fillStyle = '#efe0a6';
+  for (let y = -mr; y <= mr; y++) for (let x = -mr; x <= mr; x++) {
+    if (x * x + y * y <= mr * mr) g.fillRect(mx + x, my + y, 1, 1);
+  }
+  g.fillStyle = '#d8c88c';
+  g.fillRect(mx - 4, my - 3, 2, 2);
+  g.fillRect(mx + 2, my + 2, 3, 2);
+
+  // horizon glow
+  const glow = g.createLinearGradient(0, skyH - 20, 0, skyH);
+  glow.addColorStop(0, 'rgba(168,107,255,0)');
+  glow.addColorStop(1, 'rgba(168,107,255,.35)');
+  g.fillStyle = glow;
+  g.fillRect(0, skyH - 20, W, 20);
+
+  // floor
+  g.fillStyle = '#0b0b1a';
+  g.fillRect(0, floorY, W, H - floorY);
+  g.fillStyle = '#15152c';
+  for (let i = 0; i < 5; i++) g.fillRect(0, floorY + 2 + i * 4, W, 1);
+  g.fillStyle = 'rgba(120,110,200,.12)';
+  for (let x = -40; x < W + 40; x += 22) {
+    for (let i = 0; i < 20 && floorY + 2 + i < H; i++) {
+      g.fillRect((x + i * 3) | 0, floorY + 2 + i, 1, 1);
+    }
+  }
+
+  // pedestal under the icon
+  const pedW = 60;
+  g.fillStyle = '#20204a';
+  g.fillRect(W / 2 - pedW / 2, floorY - 4, pedW, 5);
+  g.fillStyle = '#31315e';
+  g.fillRect(W / 2 - pedW / 2 + 4, floorY - 7, pedW - 8, 3);
+  g.fillStyle = 'rgba(255,207,77,.18)';
+  g.fillRect(W / 2 - pedW / 2 + 6, floorY - 8, pedW - 12, 1);
+
+  // icon glow + bob
+  const bob = Math.round(Math.sin(now / 520) * 2);
+  const iconScale = 3;
+  const iconY = floorY - 12 - 16 * iconScale + bob;
+  const iconX = Math.round(W / 2 - 8 * iconScale);
+  g.fillStyle = 'rgba(168,107,255,.10)';
+  for (let y = -20; y <= 20; y++) for (let x = -20; x <= 20; x++) {
+    if (x * x + y * y <= 400) g.fillRect(Math.round(W / 2) + x, iconY + 24 + y, 1, 1);
+  }
+  drawSprite(g, SPR[round.sprite], iconX, iconY, iconScale);
+
+  // hero on the left, feet on the floor
+  const heroX = Math.round(W * 0.10);
+  drawSprite(g, SPR.hero, heroX, floorY - 40, 2);
+  g.fillStyle = 'rgba(0,0,0,.35)';
+  g.fillRect(heroX - 2, floorY, 36, 2);
+  g.fillRect(W / 2 - 30, floorY + 1, pedW, 2);
+
+  // floating sparkles around the icon
+  for (let i = 0; i < 6; i++) {
+    const a = now / 1300 + i * 1.1;
+    const sx = W / 2 + Math.cos(a) * 34;
+    const sy = iconY + 22 + Math.sin(a * 1.3) * 24 + bob;
+    g.fillStyle = i % 2 ? 'rgba(255,207,77,.7)' : 'rgba(255,255,255,.55)';
+    g.fillRect(Math.round(sx), Math.round(sy), 1, 1);
+  }
+}
+
+function drawSprite(g, sprite, x, y, scale) {
+  if (!sprite) return;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(sprite, 0, 0, sprite.width, sprite.height, x, y, sprite.width * scale, sprite.height * scale);
+}
+
+function startSceneLoop() {
+  if (sceneRAF) return;
+  const tick = (ts) => {
+    if (state.screen !== 'play') { sceneRAF = null; return; }
+    if (ts - sceneLast > 55) { sceneLast = ts; drawSceneFrame(ts); }
+    sceneRAF = requestAnimationFrame(tick);
+  };
+  sceneRAF = requestAnimationFrame(tick);
+}
+function stopSceneLoop() {
+  if (sceneRAF) cancelAnimationFrame(sceneRAF);
+  sceneRAF = null;
+}
+
+/* --------------------------- screen / UI -------------------------------- */
+function showScreen(name) {
+  state.screen = name;
+  $$('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen-' + name));
+  drawBackdrop();
+  if (name !== 'play') stopSceneLoop();
+  if (name === 'play') startSceneLoop();
+  if (name === 'end') $('#screen-end .end-scroll').scrollTop = 0;
+}
+
+function buildStats() {
+  const wrap = $('#stats');
+  wrap.innerHTML = '';
+  STAT_KEYS.forEach(k => {
+    const el = document.createElement('div');
+    el.className = 'stat';
+    el.dataset.k = k;
+    el.innerHTML = `
+      <div class="stat-head">
+        <span class="stat-name">${t('stats')[k] || k}</span>
+        <span class="stat-val">${state.stats[k]}</span>
+      </div>
+      <div class="stat-bar"><i></i></div>`;
+    wrap.appendChild(el);
+  });
+  updateStats(false);
+}
+
+function updateStats(animate, changed) {
+  const pack = t('stats');
+  STAT_KEYS.forEach((k) => {
+    const el = $(`.stat[data-k="${k}"]`);
+    if (!el) return;
+    el.querySelector('.stat-name').textContent = pack[k] || k;
+    el.querySelector('.stat-val').textContent = state.stats[k];
+    const bar = el.querySelector('.stat-bar i');
+    bar.style.width = (clamp(state.stats[k], 0, 10) / 10 * 100) + '%';
+    if (animate && changed && changed[k]) {
+      const d = document.createElement('span');
+      d.className = 'delta';
+      d.textContent = (changed[k] > 0 ? '+' : '') + changed[k];
+      d.style.color = k === 'wealth' ? 'var(--gold)' : k === 'luck' ? 'var(--green)' : k === 'love' ? 'var(--pink)' : 'var(--violet)';
+      el.querySelector('.stat-head').appendChild(d);
+      setTimeout(() => d.remove(), 950);
+      Sfx.stat();
+    }
+  });
+}
+
+function buildProgress() {
+  const wrap = $('#progress');
+  wrap.innerHTML = '';
+  for (let i = 0; i < 7; i++) {
+    const i2 = document.createElement('i');
+    wrap.appendChild(i2);
+  }
+  updateProgress();
+}
+function updateProgress() {
+  $$('#progress i').forEach((el, i) => {
+    el.classList.toggle('done', i < state.round);
+    el.classList.toggle('now', i === state.round && state.screen === 'play');
+  });
+}
+
+function renderRound() {
+  const round = ROUNDS[state.round];
+  if (!round) return;
+  $('#roundNum').textContent = String(state.round + 1).padStart(2, '0');
+  $('#roundTag').textContent = L(round.tag);
+  $('#roundName').textContent = L(round.title);
+  $('#eventText').textContent = L(round.text);
+  updateProgress();
+
+  const box = $('#choices');
+  box.innerHTML = '';
+  box.classList.remove('locked');
+  round.options.forEach((opt, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'choice';
+    b.dataset.i = i;
+    const key = document.createElement('span');
+    key.className = 'key';
+    key.textContent = 'ABC'[i];
+    const lbl = document.createElement('span');
+    lbl.className = 'lbl';
+    lbl.textContent = L(opt.label);
+    b.appendChild(key); b.appendChild(lbl);
+    b.addEventListener('click', () => choose(i));
+    b.addEventListener('mouseenter', () => Sfx.hover());
+    box.appendChild(b);
+  });
+
+  $('#dialogue').classList.remove('show');
+  state.awaitingNext = false;
+  state.locked = false;
+  drawSceneFrame(performance.now());
+  startSceneLoop();
+}
+
+function choose(index) {
+  if (state.locked) return;
+  state.locked = true;
+  const round = ROUNDS[state.round];
+  const opt = round.options[index];
+  const changed = {};
+  STAT_KEYS.forEach(k => {
+    const d = opt.delta[k] || 0;
+    if (!d) return;
+    const before = state.stats[k];
+    state.stats[k] = clamp(before + d, 0, 10);
+    changed[k] = state.stats[k] - before;
+  });
+  state.choices.push(index);
+  state.lastDelta = changed;
+
+  Sfx.pick();
+  $('#choices').classList.add('locked');
+  updateStats(true, changed);
+
+  $('#dlgText').textContent = L(opt.react);
+  $('#dlgStat').innerHTML = STAT_KEYS
+    .filter(k => changed[k])
+    .map(k => `<span style="--c:${k === 'wealth' ? 'var(--gold)' : k === 'luck' ? 'var(--green)' : k === 'love' ? 'var(--pink)' : 'var(--violet)'}">${(changed[k] > 0 ? '+' : '') + changed[k]} ${t('stats')[k]}</span>`)
+    .join('');
+  $('#dialogue').classList.add('show');
+  state.awaitingNext = true;
+  state.locked = true;
+
+  clearTimeout(advanceTimer);
+  advanceTimer = setTimeout(() => { if (state.awaitingNext) next(); }, 2800);
+}
+
+let advanceTimer = null;
+
+function next() {
+  if (!state.awaitingNext) return;
+  clearTimeout(advanceTimer);
+  state.awaitingNext = false;
+  state.locked = false;
+  $('#dialogue').classList.remove('show');
+  if (state.round >= ROUNDS.length - 1) {
+    finish();
+  } else {
+    state.round += 1;
+    renderRound();
+  }
+}
+
+function computeEnding(s) {
+  // A flat year: you never leaned anywhere.
+  if (Math.max(s.wealth, s.luck, s.love, s.chaos) <= 6) return 'npc';
+  // All-round excellence.
+  if (Math.min(s.wealth, s.luck, s.love) >= 6 && s.chaos >= 5) return 'multiverse';
+  // Otherwise the loudest stat decides. Ties break CHAOS -> LOVE -> LUCK -> WEALTH.
+  const top = Math.max(s.wealth, s.luck, s.love, s.chaos);
+  if (s.chaos === top) {
+    if (s.chaos >= 8) return 'cursedchat';
+    return s.wealth <= 3 ? 'cursedwifi' : 'sidequest';
+  }
+  if (s.love === top) return s.luck >= 8 ? 'soulmate' : 'cryptid';
+  if (s.luck === top) return s.love >= 8 ? 'soulmate' : 'luckiest';
+  if (s.wealth === top) return s.luck >= 7 ? 'whale' : 'empire';
+  return 'npc';
+}
+
+function pickLucky(seedStr) {
+  const rng = mulberry32(hashStr(seedStr));
+  const item = LUCKY_ITEMS[Math.floor(rng() * LUCKY_ITEMS.length)];
+  const num = LUCKY_NUMBERS[Math.floor(rng() * LUCKY_NUMBERS.length)];
+  const month = MONTHS[Math.floor(rng() * MONTHS.length)];
+  return { item, num, month };
+}
+
+function isBossRoute(choices) {
+  return choices.length === BOSS_ROUTE.length && choices.every((v, i) => v === BOSS_ROUTE[i]);
+}
+
+async function finish() {
+  if (isBossRoute(state.choices)) return showBoss();
+  const id = computeEnding(state.stats);
+  state.ending = ENDINGS.find(e => e.id === id) || ENDINGS[ENDINGS.length - 1];
+  state.lucky = pickLucky(state.choices.join('-') + '|' + state.ending.id);
+  Sfx.ending(state.ending.rarity);
+  await renderEnding();
+  showScreen('end');
+}
+
+async function renderEnding() {
+  const e = state.ending;
+  if (!e) return;
+  const rar = RARITY[e.rarity];
+  const chip = $('#rankChip');
+  chip.textContent = e.rarity;
+  chip.style.color = rar.c;
+  chip.style.borderColor = rar.c;
+  chip.style.background = rar.bg;
+  const br = $('#backroomBtn');
+  if (br) br.hidden = !isUnlocked();
+  await renderCard($('#cardPreview'), 1080, 1350);
+}
+
+/* --------------------------- the archivist ------------------------------- */
+function drawBossArt() {
+  const c = $('#bossCanvas');
+  if (!c || !SPR.skull) return;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, c.width, c.height);
+  g.drawImage(SPR.skull, 0, 0, SPR.skull.width, SPR.skull.height, 0, 0, c.width, c.height);
+}
+
+function showBoss() {
+  state.screen = 'boss';
+  const box = $('#bossOptions');
+  box.innerHTML = '';
+  ['bossA', 'bossB', 'bossC'].forEach((key, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'boss-option';
+    const k = document.createElement('span');
+    k.className = 'key';
+    k.textContent = 'ABC'[i];
+    const l = document.createElement('span');
+    l.className = 'lbl';
+    l.textContent = t(key);
+    b.appendChild(k);
+    b.appendChild(l);
+    b.addEventListener('click', () => chooseBoss(i));
+    b.addEventListener('mouseenter', () => Sfx.hover());
+    box.appendChild(b);
+  });
+  drawBossArt();
+  Sfx.ending('CURSED');
+  showScreen('boss');
+}
+
+async function chooseBoss(i) {
+  const id = BOSS_FILES[i] || 'oracle';
+  state.ending = ENDINGS.find(e => e.id === id) || ENDINGS[0];
+  state.lucky = pickLucky(state.choices.join('-') + '|' + state.ending.id);
+  Sfx.ending(state.ending.rarity);
+  await renderEnding();
+  showScreen('end');
+}
+
+/* ----------------------------- back room -------------------------------- */
+function isUnlocked() {
+  try { return localStorage.getItem(UNLOCK_KEY) === PACK_CODE; } catch (e) { return false; }
+}
+function unlockPack(silent) {
+  try { localStorage.setItem(UNLOCK_KEY, PACK_CODE); } catch (e) { /* ignore */ }
+  const br = $('#backroomBtn');
+  if (br) br.hidden = false;
+  if (!silent) toast(t('codeOk'));
+}
+function openBackRoom() {
+  state.ending = ENDINGS.find(e => e.id === 'lastplayer');
+  if (!state.ending) return;
+  state.lucky = pickLucky('back-room');
+  Sfx.ending('ULTRA');
+  renderEnding();
+  showScreen('end');
+  toast(t('backroomOpen'));
+}
+function tryCode(raw) {
+  if (String(raw || '').trim().toUpperCase() === PACK_CODE) {
+    unlockPack(false);
+    closePack();
+    return true;
+  }
+  toast(t('codeBad'));
+  return false;
+}
+
+/* --------------------------- card renderer ------------------------------- */
+function wrapLines(g, text, maxW) {
+  const words = String(text).split(' ');
+  const lines = [];
+  let line = '';
+  for (const word of words) {
+    const test = line ? line + ' ' + word : word;
+    if (g.measureText(test).width <= maxW || !line) {
+      line = test;
+    } else {
+      lines.push(line);
+      line = word;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function headFont(size) {
+  return state.lang === 'kr'
+    ? `700 ${size}px "Galmuri11", sans-serif`
+    : `${size}px "Press Start 2P", monospace`;
+}
+function bodyFont(size, weight = '') {
+  return state.lang === 'kr'
+    ? `${weight} ${size}px "Galmuri11", sans-serif`
+    : `${size}px "VT323", monospace`;
+}
+function drawSpaced(g, text, cx, y, spacing) {
+  const chars = Array.from(text);
+  const widths = chars.map(c => g.measureText(c).width);
+  const total = widths.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1);
+  let x = cx - total / 2;
+  const prevAlign = g.textAlign;
+  g.textAlign = 'left';
+  chars.forEach((c, i) => { g.fillText(c, x, y); x += widths[i] + spacing; });
+  g.textAlign = prevAlign;
+}
+
+async function renderCard(canvas, W, H) {
+  if (document.fonts && document.fonts.ready) {
+    try { await document.fonts.ready; } catch (e) { /* ignore */ }
+  }
+  const e = state.ending;
+  const rar = RARITY[e.rarity];
+  canvas.width = W; canvas.height = H;
+  const g = canvas.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.textBaseline = 'alphabetic';
+  const yk = H / 1350;
+
+  /* background */
+  g.fillStyle = '#080814';
+  g.fillRect(0, 0, W, H);
+  const vg = g.createLinearGradient(0, H * 0.45, 0, H);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, rar.bg);
+  g.fillStyle = vg;
+  g.fillRect(0, 0, W, H);
+
+  const rng = mulberry32(hashStr(e.id + state.lang));
+  for (let i = 0; i < 190; i++) {
+    const x = Math.floor(rng() * W), y = Math.floor(rng() * H);
+    const k = rng();
+    g.fillStyle = k > 0.94 ? 'rgba(255,207,77,.65)' : k > 0.8 ? 'rgba(190,170,255,.4)' : 'rgba(255,255,255,.22)';
+    g.fillRect(x, y, 3, 3);
+  }
+
+  // distant pixel city along the bottom
+  let bx = 0;
+  const cityY = H - 26;
+  while (bx < W) {
+    const bw = 22 + Math.floor(rng() * 40);
+    const bh = 18 + Math.floor(rng() * 90);
+    g.fillStyle = 'rgba(10,9,24,.85)';
+    g.fillRect(bx, cityY - bh, bw, bh);
+    g.fillStyle = 'rgba(150,130,240,.18)';
+    for (let wy = cityY - bh + 10; wy < cityY - 6; wy += 14) {
+      for (let wx = bx + 8; wx < bx + bw - 8; wx += 14) {
+        if (rng() > 0.5) g.fillRect(wx, wy, 4, 4);
+      }
+    }
+    bx += bw + 6;
+  }
+  g.fillStyle = '#06060f';
+  g.fillRect(0, H - 20, W, 20);
+
+  /* frame */
+  g.fillStyle = rar.c;
+  g.fillRect(26, 26, W - 52, H - 52);
+  g.fillStyle = '#0b0b1e';
+  g.fillRect(38, 38, W - 76, H - 76);
+  g.strokeStyle = 'rgba(255,255,255,.10)';
+  g.lineWidth = 2;
+  g.strokeRect(50, 50, W - 100, H - 100);
+
+  // corner ticks
+  g.fillStyle = rar.c2;
+  const corners = [[38, 38], [W - 54, 38], [38, H - 54], [W - 54, H - 54]];
+  corners.forEach(([x, y]) => {
+    g.fillRect(x, y, 16, 4);
+    g.fillRect(x, y, 4, 16);
+  });
+
+  /* eyebrow */
+  g.fillStyle = '#8f8fb8';
+  g.font = headFont(state.lang === 'kr' ? 17 : 16);
+  drawSpaced(g, (t('cardTitle') || '').toUpperCase(), W / 2, Math.round(112 * yk), state.lang === 'kr' ? 6 : 5);
+
+  // small rules on both sides of eyebrow
+  g.fillStyle = rar.c;
+  g.fillRect(W / 2 - 300, Math.round(106 * yk), 70, 3);
+  g.fillRect(W / 2 + 230, Math.round(106 * yk), 70, 3);
+
+  /* rarity badge */
+  const badgeLabel = e.rarity;
+  g.font = headFont(26);
+  const bw = g.measureText(badgeLabel).width + 44;
+  const bh = 52;
+  const bx2 = W - 62 - bw;
+  const by2 = 62;
+  g.fillStyle = rar.c;
+  g.fillRect(bx2, by2, bw, bh);
+  g.fillStyle = '#0a0a18';
+  g.textAlign = 'center';
+  g.fillText(badgeLabel, bx2 + bw / 2, by2 + 35);
+  // rank stars
+  g.fillStyle = rar.c2;
+  const STAR_COUNT = { SSR: 3, SR: 2, R: 1, CURSED: 1, SECRET: 4, ULTRA: 5 };
+  const stars = STAR_COUNT[e.rarity] || 1;
+  for (let i = 0; i < stars; i++) {
+    const sx = bx2 + bw / 2 - (stars - 1) * 11 + i * 22;
+    const sy = by2 + bh + 12;
+    g.fillRect(sx - 1, sy, 3, 9);
+    g.fillRect(sx - 4, sy + 3, 9, 3);
+  }
+
+  /* layout blocks */
+  const contentTop = Math.round(176 * yk);
+  const contentBottom = H - Math.round(88 * yk);
+
+  // title
+  let titleSize = state.lang === 'kr' ? 52 : 46;
+  let titleLines = [], titleLH = 0;
+  const titleMaxW = W - 260;
+  for (; titleSize >= 24; titleSize -= 2) {
+    g.font = headFont(titleSize);
+    titleLH = Math.round(titleSize * (state.lang === 'kr' ? 1.5 : 1.54));
+    titleLines = wrapLines(g, L(e.title), titleMaxW);
+    if (titleLines.length * titleLH <= Math.round(300 * yk)) break;
+  }
+  const titleH = titleLines.length * titleLH;
+
+  // prophecy
+  let propSize = state.lang === 'kr' ? 27 : 38;
+  let propLines = [], propLH = 0;
+  for (; propSize >= 16; propSize -= 1) {
+    g.font = bodyFont(propSize);
+    propLH = Math.round(propSize * (state.lang === 'kr' ? 1.6 : 1.15));
+    propLines = wrapLines(g, L(e.prophecy), W - 220);
+    if (propLines.length <= 3) break;
+  }
+  const propH = propLines.length * propLH;
+
+  const emblemScale = H > 1600 ? 18 : 13;
+  const emblemBox = 16 * emblemScale;
+  const statsH = 4 * 56;
+  const luckyH = 104;
+
+  const blockTotal = titleH + emblemBox + propH + statsH + luckyH;
+  const avail = contentBottom - contentTop;
+  let gap = Math.floor((avail - blockTotal) / 4);
+  gap = clamp(gap, 10, Math.round(150 * yk));
+  let y = contentTop + Math.max(0, Math.floor((avail - blockTotal - gap * 4) / 2));
+
+  /* title */
+  g.textAlign = 'center';
+  g.fillStyle = '#f6f4ff';
+  g.font = headFont(titleSize);
+  titleLines.forEach((line, i) => {
+    g.fillText(line, W / 2, y + titleLH * (i + 1) - Math.round(titleLH * 0.28));
+  });
+  y += titleH + gap;
+
+  /* divider */
+  g.fillStyle = rar.c;
+  for (let i = -3; i <= 3; i++) {
+    const s = i === 0 ? 10 : Math.max(4, 10 - Math.abs(i) * 2);
+    g.fillRect(W / 2 + i * 26 - s / 2, y - gap / 2 - s / 2, s, s);
+  }
+
+  /* emblem */
+  const ex = Math.round((W - emblemBox) / 2);
+  const ey = Math.round(y + (emblemBox * 0.06));
+  const glow = g.createRadialGradient(W / 2, ey + emblemBox / 2, 10, W / 2, ey + emblemBox / 2, emblemBox * 0.95);
+  glow.addColorStop(0, rgba(rar.c, 0.28));
+  glow.addColorStop(0.55, rgba(rar.c, 0.09));
+  glow.addColorStop(1, rgba(rar.c, 0));
+  g.fillStyle = glow;
+  g.fillRect(W / 2 - emblemBox, ey - emblemBox * 0.5, emblemBox * 2, emblemBox * 2);
+  drawSprite(g, SPR[e.sigil], ex, ey, emblemScale);
+  // emblem sparkles
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.256;
+    const sx = W / 2 + Math.cos(a) * emblemBox * 0.72;
+    const sy = ey + emblemBox / 2 + Math.sin(a) * emblemBox * 0.55;
+    g.fillStyle = i % 2 ? rgba(rar.c, 0.9) : 'rgba(255,255,255,.75)';
+    g.fillRect(Math.round(sx) - 3, Math.round(sy), 6, 6);
+  }
+  y += emblemBox + gap;
+
+  /* prophecy */
+  g.fillStyle = '#d9d6f2';
+  g.font = bodyFont(propSize);
+  propLines.forEach((line, i) => {
+    g.fillText(line, W / 2, y + propLH * (i + 1) - Math.round(propLH * 0.25));
+  });
+  y += propH + gap;
+
+  /* stats */
+  const barX = Math.round(W * 0.40);
+  const barRight = W - Math.round(W * 0.13);
+  const valueX = W - Math.round(W * 0.065);
+  const blockW = 40, blockH = 18, blockGap = 8;
+  g.font = headFont(state.lang === 'kr' ? 19 : 17);
+  STAT_KEYS.forEach((k, i) => {
+    const rowY = y + i * 56;
+    const val = clamp(state.stats[k], 0, 10);
+    const col = k === 'wealth' ? '#ffcf4d' : k === 'luck' ? '#6fe07a' : k === 'love' ? '#ff5f8e' : '#a86bff';
+    g.textAlign = 'left';
+    g.fillStyle = '#a8a6cc';
+    g.font = headFont(state.lang === 'kr' ? 19 : 17);
+    g.fillText((t('stats')[k] || k).toUpperCase(), Math.round(W * 0.11), rowY + 24);
+
+    // blocks
+    let bx3 = barX;
+    for (let b = 0; b < 10; b++) {
+      const filled = b < val;
+      g.fillStyle = filled ? col : 'rgba(255,255,255,.07)';
+      g.fillRect(bx3, rowY + 4, blockW, blockH);
+      if (filled) {
+        g.fillStyle = 'rgba(255,255,255,.28)';
+        g.fillRect(bx3, rowY + 4, blockW, 3);
+      }
+      bx3 += blockW + blockGap;
+    }
+    g.textAlign = 'right';
+    g.fillStyle = col;
+    g.font = headFont(state.lang === 'kr' ? 18 : 16);
+    g.fillText(String(val), valueX, rowY + 21);
+    g.textAlign = 'center';
+  });
+  // fate power
+  g.textAlign = 'left';
+  g.fillStyle = '#6f6f98';
+  g.font = headFont(state.lang === 'kr' ? 14 : 12);
+  g.fillText((t('power') || '').toUpperCase(), Math.round(W * 0.11), y - 14);
+  g.textAlign = 'right';
+  g.fillStyle = rar.c;
+  g.fillText(String(STAT_KEYS.reduce((a, k) => a + clamp(state.stats[k], 0, 10), 0)), valueX, y - 14);
+  g.textAlign = 'center';
+
+  y += statsH + gap;
+
+  /* lucky trio */
+  const cols = [W * 0.25, W * 0.5, W * 0.75];
+  const lucky = [
+    { label: t('luckyItem'), value: L(state.lucky.item) },
+    { label: t('luckyNumber'), value: String(state.lucky.num) },
+    { label: t('luckyMonth'), value: L(state.lucky.month) }
+  ];
+  lucky.forEach((cell, i) => {
+    const cx = cols[i];
+    g.textAlign = 'center';
+    g.fillStyle = rar.c;
+    g.font = headFont(state.lang === 'kr' ? 13 : 11);
+    g.fillText((cell.label || '').toUpperCase(), cx, y + 16);
+    g.fillStyle = '#f2f0ff';
+    // numbers and short values get a bigger face
+    const big = i === 1;
+    g.font = big ? headFont(34) : bodyFont(state.lang === 'kr' ? 22 : 28);
+    const lines = wrapLines(g, cell.value, W * 0.28);
+    lines.slice(0, 2).forEach((line, li) => {
+      g.fillText(line, cx, y + 50 + li * (big ? 38 : 30));
+    });
+  });
+  y += luckyH;
+
+  /* footer */
+  const footY = H - 44;
+  g.strokeStyle = 'rgba(255,255,255,.10)';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(W * 0.09, footY - 34);
+  g.lineTo(W * 0.91, footY - 34);
+  g.stroke();
+  g.textAlign = 'left';
+  g.fillStyle = '#6f6f98';
+  g.font = headFont(state.lang === 'kr' ? 15 : 13);
+  g.fillText('2027: PIXEL DESTINY', Math.round(W * 0.09), footY);
+  g.textAlign = 'right';
+  g.fillStyle = rar.c;
+  g.fillText(t('playYours') || '', Math.round(W * 0.91), footY);
+
+  // decorative barcode
+  g.textAlign = 'center';
+  const bcX = W / 2 - 90;
+  for (let i = 0; i < 34; i++) {
+    const w = 2 + (Math.floor(rng() * 3) * 2);
+    g.fillStyle = 'rgba(255,255,255,.20)';
+    g.fillRect(bcX + i * 5, footY - 26, w, 16);
+  }
+
+  /* scanlines */
+  g.fillStyle = 'rgba(0,0,0,.16)';
+  for (let sy = 38; sy < H - 38; sy += 4) g.fillRect(38, sy, W - 76, 1);
+
+  /* cursed glitch accents */
+  if (e.rarity === 'CURSED') {
+    for (let i = 0; i < 6; i++) {
+      const gy = 60 + Math.floor(rng() * (H - 140));
+      const gh = 3 + Math.floor(rng() * 7);
+      const gx = 60 + Math.floor(rng() * (W - 360));
+      const gw = 120 + Math.floor(rng() * 260);
+      g.fillStyle = i % 3 === 0 ? 'rgba(255,95,142,.22)' : i % 3 === 1 ? 'rgba(111,224,122,.18)' : 'rgba(79,216,255,.14)';
+      g.fillRect(gx, gy, gw, gh);
+    }
+  }
+}
+
+/* --------------------------- downloads / share --------------------------- */
+function slug(str) {
+  return String(str).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 40);
+}
+
+async function downloadCard(H) {
+  const e = state.ending;
+  if (!e) return;
+  const canvas = document.createElement('canvas');
+  await renderCard(canvas, 1080, H);
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const a = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    a.href = url;
+    a.download = `2027-destiny-${e.rarity}-${slug(e.id)}${H === 1920 ? '-story' : ''}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast(state.lang === 'kr' ? '카드 이미지를 저장했어요' : 'CARD SAVED');
+  }, 'image/png');
+}
+
+function shareUrl() {
+  return location.href.split('?')[0].split('#')[0];
+}
+
+function openXShare() {
+  const e = state.ending;
+  if (!e) return;
+  const text = I18N[state.lang].shareText(e.rarity, L(e.title));
+  const url = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(shareUrl());
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+async function copyLink() {
+  const url = shareUrl();
+  try {
+    await navigator.clipboard.writeText(url);
+  } catch (err) {
+    const ta = document.createElement('textarea');
+    ta.value = url;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e2) { /* ignore */ }
+    ta.remove();
+  }
+  toast(t('copied'));
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* --------------------------- pack modal ---------------------------------- */
+// TODO: after publishing the Gumroad product, paste its checkout URL here.
+// e.g. const GUMROAD_URL = 'https://pixellab.gumroad.com/l/2027-pack';
+const GUMROAD_URL = '';
+
+function openPack() {
+  $('#packModal').hidden = false;
+}
+function closePack() {
+  $('#packModal').hidden = true;
+}
+
+/* --------------------------- language ----------------------------------- */
+function applyLang(lang, persist = true) {
+  state.lang = lang;
+  document.documentElement.lang = lang;
+  $$('.lang-switch button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  $$('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    const val = t(key);
+    if (typeof val === 'string') el.textContent = val;
+  });
+  $('#sfxLabel').textContent = state.muted ? t('sfxOff') : t('sfxOn');
+
+  if (persist) {
+    try { localStorage.setItem(STORE_KEY + '.lang', lang); } catch (e) { /* ignore */ }
+  }
+
+  if (state.screen === 'play') {
+    const round = ROUNDS[state.round];
+    if (round) {
+      $('#roundTag').textContent = L(round.tag);
+      $('#roundName').textContent = L(round.title);
+      $('#eventText').textContent = L(round.text);
+      $$('#choices .choice').forEach((btn, i) => {
+        const lbl = btn.querySelector('.lbl');
+        if (lbl && round.options[i]) lbl.textContent = L(round.options[i].label);
+      });
+      updateStats(false);
+      if (state.awaitingNext && state.lastDelta) {
+        const opt = round.options[state.choices[state.choices.length - 1]];
+        if (opt) $('#dlgText').textContent = L(opt.react);
+      }
+    }
+    updateProgress();
+  }
+  if (state.screen === 'end' && state.ending) {
+    renderEnding();
+  }
+  if (state.screen === 'boss') {
+    $$('#bossOptions .boss-option').forEach((btn, i) => {
+      const lbl = btn.querySelector('.lbl');
+      if (lbl) lbl.textContent = t(['bossA', 'bossB', 'bossC'][i]);
+    });
+  }
+}
+
+function setInitialLang() {
+  let lang = 'en';
+  try {
+    const saved = localStorage.getItem(STORE_KEY + '.lang');
+    if (saved === 'kr' || saved === 'en') lang = saved;
+    else if ((navigator.language || '').toLowerCase().startsWith('ko')) lang = 'kr';
+  } catch (e) { /* ignore */ }
+  applyLang(lang, false);
+}
+
+/* --------------------------- wiring ------------------------------------- */
+function initHero() {
+  const c = $('#heroCanvas');
+  if (!c) return;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, 16, 20);
+  g.drawImage(SPR.hero, 0, 0);
+}
+
+function toggleMute() {
+  const next = !state.muted;
+  state.muted = next;
+  Sfx.setMuted(next);
+  $('#muteBtn').classList.toggle('muted', next);
+  $('#muteBtn').setAttribute('aria-pressed', String(next));
+  $('#sfxLabel').textContent = next ? t('sfxOff') : t('sfxOn');
+  try { localStorage.setItem(STORE_KEY + '.muted', next ? '1' : '0'); } catch (e) { /* ignore */ }
+  if (!next) { Sfx.ensure(); Sfx.hover(); }
+}
+
+function startGame() {
+  Sfx.ensure();
+  Sfx.start();
+  state.round = 0;
+  state.stats = { wealth: 1, luck: 1, love: 1, chaos: 1 };
+  state.choices = [];
+  state.locked = false;
+  state.awaitingNext = false;
+  state.lastDelta = null;
+  state.ending = null;
+  state.lucky = null;
+  buildStats();
+  buildProgress();
+  renderRound();
+  showScreen('play');
+}
+
+function bind() {
+  $('#startBtn').addEventListener('click', startGame);
+  $$('.lang-switch button').forEach(b => {
+    b.addEventListener('click', () => { applyLang(b.dataset.lang); Sfx.hover(); });
+  });
+  $('#muteBtn').addEventListener('click', toggleMute);
+  $('#nextBtn').addEventListener('click', next);
+  $('#saveBtn').addEventListener('click', () => downloadCard(1350));
+  $('#storyBtn').addEventListener('click', () => downloadCard(1920));
+  $('#shareBtn').addEventListener('click', openXShare);
+  $('#copyBtn').addEventListener('click', copyLink);
+  $('#packBtn').addEventListener('click', openPack);
+  $('#packClose').addEventListener('click', closePack);
+  $('#packModal').addEventListener('click', (ev) => { if (ev.target.id === 'packModal') closePack(); });
+  $('#packCta').addEventListener('click', () => {
+    if (GUMROAD_URL) window.open(GUMROAD_URL, '_blank', 'noopener,noreferrer');
+    else toast(t('coming'));
+  });
+  $('#packCodeBtn').addEventListener('click', () => tryCode($('#packCodeInput').value));
+  $('#packCodeInput').addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') { ev.preventDefault(); tryCode(ev.target.value); }
+  });
+  $('#backroomBtn').addEventListener('click', openBackRoom);
+  $('#againBtn').addEventListener('click', startGame);
+
+  document.addEventListener('keydown', (ev) => {
+    if (!$('#packModal').hidden && ev.key === 'Escape') { closePack(); return; }
+    if (state.screen === 'play') {
+      if (state.awaitingNext && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); next(); return; }
+      const k = ev.key.toLowerCase();
+      const idx = ['1', 'a'].includes(k) ? 0 : ['2', 'b'].includes(k) ? 1 : ['3', 'c'].includes(k) ? 2 : -1;
+      if (idx >= 0 && !state.locked) choose(idx);
+    }
+    if (state.screen === 'start' && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); startGame(); }
+    if (state.screen === 'boss') {
+      const k = ev.key.toLowerCase();
+      const bi = ['1', 'a'].includes(k) ? 0 : ['2', 'b'].includes(k) ? 1 : ['3', 'c'].includes(k) ? 2 : -1;
+      if (bi >= 0) { ev.preventDefault(); chooseBoss(bi); }
+    }
+  });
+
+  window.addEventListener('resize', drawBackdrop);
+  window.addEventListener('orientationchange', () => setTimeout(drawBackdrop, 120));
+}
+
+/* --------------------------- boot --------------------------------------- */
+function boot() {
+  try {
+    const savedMute = localStorage.getItem(STORE_KEY + '.muted') === '1';
+    state.muted = savedMute;
+    Sfx.setMuted(savedMute);
+    $('#muteBtn').classList.toggle('muted', savedMute);
+    $('#muteBtn').setAttribute('aria-pressed', String(savedMute));
+  } catch (e) { /* ignore */ }
+
+  drawBackdrop();
+  setInitialLang();
+  initHero();
+  bind();
+  buildStats();
+
+  // Back Room key: ?code=PIXEL2027 (also remembered on this device)
+  const params = new URLSearchParams(location.search);
+  const urlCode = params.get('code');
+  if (urlCode) {
+    if (String(urlCode).trim().toUpperCase() === PACK_CODE) {
+      unlockPack(true);
+      setTimeout(() => toast(t('codeOk')), 700);
+    } else {
+      setTimeout(() => toast(t('codeBad')), 700);
+    }
+  } else if (isUnlocked()) {
+    unlockPack(true);
+  }
+
+  // QA hook: open with ?dev=1&ending=<id> to preview any ending card
+  if (params.get('dev') === '1') {
+    window.__dev = {
+      forceEnding(id) {
+        const e = ENDINGS.find(x => x.id === id);
+        if (!e) return false;
+        state.ending = e;
+        state.stats = { wealth: 8, luck: 6, love: 5, chaos: 4 };
+        state.choices = [0, 0, 0, 0, 0, 0, 0];
+        state.lucky = pickLucky('dev-' + id);
+        Sfx.setMuted(true);
+        renderEnding().then(() => showScreen('end'));
+        return true;
+      },
+      state
+    };
+    const forced = params.get('ending');
+    if (forced) setTimeout(() => window.__dev.forceEnding(forced), 60);
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}
+</script>
+</body>
+</html>
