@@ -14,10 +14,11 @@
 | `assets/pressstart2p.ttf` | 영문 제목용 픽셀 폰트 (Press Start 2P, OFL) |
 | `assets/vt323.ttf` | 영문 본문용 픽셀 폰트 (VT323, OFL) |
 | `assets/galmuri11.woff2`, `galmuri11-bold.woff2` | 한글 픽셀 폰트 (Galmuri11, OFL) |
-| `screenshot-1-start.png` … | 시작·플레이·엔딩·보스·시크릿 카드 화면 |
-| `card-sample-1080x1350.png` | 저장 카드 결과물 예시(피드용) |
-| `card-sample-1080x1920.png` | 저장 카드 결과물 예시(스토리용) |
-| `gumroad-pack/` | 유료 팩($2.99) 소스·산출물 — PDF 연감, 월페이퍼 6종, 상품 이미지, 판매 문구 |
+| `preview-deploy.png` | 시작 화면 미리보기 |
+| `.nojekyll` | GitHub Pages가 정적 파일을 그대로 서빙하도록 하는 표식 |
+
+유료 팩(40페이지 PDF 연감, 월페이퍼 6종, 백룸 키)은 이 저장소에 없습니다. 게임 안 엔딩 화면의
+`UNLOCK FULL 2027 PACK` 버튼이 결제 페이지로 연결됩니다.
 
 ## 로컬 실행
 
